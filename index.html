@@ -5,145 +5,306 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>个人财务仪表盘</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; }
-body { background: #0f172a; color: #e2e8f0; font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif; min-height: 100vh; padding: 20px; }
+body { background: #f1f5f9; color: #1e293b; font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif; min-height: 100vh; padding: 20px; }
 .container { max-width: 1200px; margin: 0 auto; }
-h1 { font-size: 24px; margin-bottom: 4px; color: #f1f5f9; }
+h1 { font-size: 24px; margin-bottom: 4px; color: #0f172a; }
 .subtitle { color: #64748b; font-size: 13px; margin-bottom: 24px; }
 
 /* KPI Cards */
 .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
-.kpi-card { background: #1e293b; border-radius: 12px; padding: 20px; border: 1px solid #334155; }
-.kpi-card .label { font-size: 12px; color: #94a3b8; margin-bottom: 8px; }
+.kpi-card { background: #ffffff; border-radius: 12px; padding: 20px; border: 1px solid #e2e8f0; box-shadow: 0 1px 3px rgba(15,23,42,0.04); }
+.kpi-card .label { font-size: 12px; color: #64748b; margin-bottom: 8px; }
 .kpi-card .value { font-size: 24px; font-weight: bold; }
-.kpi-card .value.green { color: #34d399; }
-.kpi-card .value.red { color: #f87171; }
-.kpi-card .value.blue { color: #60a5fa; }
-.kpi-card .value.yellow { color: #fbbf24; }
-.kpi-card .change { font-size: 11px; color: #64748b; margin-top: 4px; }
+.kpi-card .value.green { color: #16a34a; }
+.kpi-card .value.red { color: #dc2626; }
+.kpi-card .value.blue { color: #2563eb; }
+.kpi-card .value.yellow { color: #d97706; }
+.kpi-card .change { font-size: 11px; color: #94a3b8; margin-top: 4px; white-space: pre-line; }
 
 /* Charts Grid */
 .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 24px; }
-.chart-card { background: #1e293b; border-radius: 12px; padding: 20px; border: 1px solid #334155; }
-.chart-card h3 { font-size: 14px; color: #cbd5e1; margin-bottom: 16px; }
+.chart-card { background: #ffffff; border-radius: 12px; padding: 20px; border: 1px solid #e2e8f0; box-shadow: 0 1px 3px rgba(15,23,42,0.04); }
+.chart-card h3 { font-size: 14px; color: #334155; margin-bottom: 16px; }
 .chart-container { position: relative; width: 100%; }
 .chart-container canvas { width: 100% !important; }
+.chart-summary { display: flex; flex-wrap: wrap; gap: 12px; padding-top: 14px; border-top: 1px solid #f1f5f9; margin-top: 2px; }
+.chart-summary .sum-item { display: flex; align-items: baseline; gap: 6px; font-size: 12px; }
+.chart-summary .sum-label { color: #94a3b8; }
+.chart-summary .sum-val { font-weight: bold; font-variant-numeric: tabular-nums; color: #334155; }
+.chart-summary .sum-val.green { color: #16a34a; }
+.chart-summary .sum-val.red { color: #dc2626; }
+.chart-summary .sum-val.blue { color: #2563eb; }
+.chart-summary .sum-val.amber { color: #d97706; }
 
 /* Table */
-.table-card { background: #1e293b; border-radius: 12px; padding: 20px; border: 1px solid #334155; margin-bottom: 24px; }
-.table-card h3 { font-size: 14px; color: #cbd5e1; margin-bottom: 16px; }
+.table-card { background: #ffffff; border-radius: 12px; padding: 20px; border: 1px solid #e2e8f0; box-shadow: 0 1px 3px rgba(15,23,42,0.04); margin-bottom: 24px; }
+.table-card h3 { font-size: 14px; color: #334155; margin-bottom: 16px; }
 table { width: 100%; border-collapse: collapse; }
-th { text-align: left; padding: 10px 12px; font-size: 12px; color: #94a3b8; border-bottom: 1px solid #334155; font-weight: normal; }
-td { padding: 10px 12px; font-size: 13px; border-bottom: 1px solid #1e293b; }
+th { text-align: left; padding: 10px 12px; font-size: 12px; color: #64748b; border-bottom: 2px solid #e2e8f0; font-weight: 600; }
+td { padding: 10px 12px; font-size: 13px; border-bottom: 1px solid #f1f5f9; color: #334155; }
 td.money { font-weight: bold; font-variant-numeric: tabular-nums; }
-td.money.green { color: #34d399; }
-td.money.red { color: #f87171; }
-tr:hover { background: rgba(51, 65, 85, 0.3); }
+td.money.green { color: #16a34a; }
+td.money.red { color: #dc2626; }
+td.money.blue { color: #2563eb; }
+td.money.yellow { color: #d97706; }
+tr:hover { background: #f8fafc; }
 
 /* Reminder */
-.reminder { background: linear-gradient(135deg, #1e293b, #334155); border-radius: 12px; padding: 20px; border: 1px solid #f59e0b; margin-bottom: 24px; }
-.reminder h3 { color: #fbbf24; font-size: 14px; margin-bottom: 12px; }
-.reminder-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid rgba(51, 65, 85, 0.5); }
+.reminder { background: #fffbeb; border-radius: 12px; padding: 20px; border: 1px solid #fcd34d; margin-bottom: 24px; }
+.reminder h3 { color: #b45309; font-size: 14px; margin-bottom: 12px; }
+.reminder-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #fde68a; }
 .reminder-item:last-child { border-bottom: none; }
-.reminder-item .tag { font-size: 11px; padding: 2px 8px; border-radius: 4px; background: rgba(245, 158, 11, 0.15); color: #fbbf24; }
-.reminder-item .tag.urgent { background: rgba(239, 68, 68, 0.15); color: #f87171; }
+.reminder-item .tag { font-size: 11px; padding: 2px 8px; border-radius: 4px; background: #fef3c7; color: #b45309; }
+.reminder-item .tag.urgent { background: #fee2e2; color: #dc2626; }
+
+/* ===== 资金变动录入卡片 ===== */
+.entry-card { background: #ffffff; border-radius: 12px; padding: 0; border: 1px solid #6366f1; box-shadow: 0 1px 3px rgba(99,102,241,0.08); margin-bottom: 24px; overflow: hidden; }
+.entry-head { display: flex; align-items: center; gap: 8px; padding: 18px 22px; cursor: pointer; user-select: none; }
+.entry-head h3 { font-size: 16px; color: #4338ca; display: flex; align-items: center; gap: 8px; flex: 1; }
+.entry-head .hint-inline { font-size: 12px; color: #94a3b8; }
+.entry-toggle { font-size: 12px; color: #6366f1; background: #eef2ff; border: none; border-radius: 6px; padding: 5px 12px; cursor: pointer; font-family: inherit; font-weight: bold; }
+.entry-toggle:hover { background: #e0e7ff; }
+.entry-body { padding: 0 22px 22px; }
+.entry-card .hint { font-size: 12px; color: #64748b; margin-bottom: 16px; }
+.entry-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid #e2e8f0; }
+.entry-toolbar label { font-size: 12px; color: #64748b; }
+.entry-toolbar input[type=date], .entry-toolbar input[type=text], .entry-row input {
+  background: #f8fafc; border: 1px solid #cbd5e1; color: #1e293b; border-radius: 8px; padding: 7px 10px; font-size: 13px; font-family: inherit;
+}
+.entry-toolbar input[type=date] { color-scheme: light; }
+.entry-group-title { font-size: 12px; color: #4338ca; margin: 12px 0 6px; font-weight: bold; letter-spacing: 0.5px; }
+.entry-row { display: grid; grid-template-columns: 1fr 160px 70px; gap: 10px; align-items: center; padding: 5px 0; }
+.entry-row .acc-name { font-size: 13px; color: #334155; }
+.entry-row .acc-tag { font-size: 11px; padding: 1px 7px; border-radius: 4px; margin-right: 8px; }
+.tag-asset { background: #dcfce7; color: #16a34a; }
+.tag-receivable { background: #fef3c7; color: #d97706; }
+.tag-liability { background: #fee2e2; color: #dc2626; }
+.entry-row input { text-align: right; }
+.entry-row input:focus { outline: none; border-color: #6366f1; }
+.entry-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.btn { border: none; border-radius: 8px; padding: 9px 18px; font-size: 13px; font-weight: bold; cursor: pointer; font-family: inherit; }
+.btn-primary { background: #6366f1; color: #fff; }
+.btn-primary:hover { background: #4f46e5; }
+.btn-ghost { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
+.btn-ghost:hover { background: #e2e8f0; color: #1e293b; }
+.file-note { font-size: 11px; color: #94a3b8; margin-left: auto; }
+
+/* 变动对比 */
+.diff-card { background: #f8fafc; border-radius: 10px; padding: 14px 16px; margin-top: 16px; border: 1px solid #e2e8f0; }
+.diff-card h4 { font-size: 13px; color: #334155; margin-bottom: 10px; }
+.diff-card .summary { font-size: 13px; margin-bottom: 10px; color: #334155; }
+.diff-row { display: flex; justify-content: space-between; padding: 4px 0; font-size: 12px; border-bottom: 1px solid #eef2f6; }
+.diff-row .nm { color: #64748b; }
+.diff-row .dv { font-variant-numeric: tabular-nums; font-weight: bold; }
+.dv.up { color: #16a34a; }
+.dv.down { color: #dc2626; }
+.dv.flat { color: #94a3b8; }
+
+/* 快照历史 */
+.snap-history { margin-top: 14px; }
+.snap-item { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid #eef2f6; font-size: 12px; }
+.snap-item .snap-date { color: #334155; font-weight: bold; min-width: 92px; }
+.snap-item .snap-nw { color: #4338ca; font-variant-numeric: tabular-nums; min-width: 130px; }
+.snap-item .snap-note { color: #94a3b8; flex: 1; }
+.snap-item img { width: 34px; height: 34px; object-fit: cover; border-radius: 6px; border: 1px solid #e2e8f0; }
+.snap-item .snap-del { background: none; border: none; color: #94a3b8; cursor: pointer; font-size: 14px; }
+.snap-item .snap-del:hover { color: #dc2626; }
 
 /* Car Loan */
 .car-loan-section { margin-bottom: 24px; }
 .car-loan-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
-.car-loan-header h2 { font-size: 18px; color: #f1f5f9; display: flex; align-items: center; gap: 8px; }
-.car-loan-header .badge { font-size: 11px; padding: 3px 10px; border-radius: 12px; background: rgba(99,102,241,0.15); color: #818cf8; }
+.car-loan-header h2 { font-size: 18px; color: #0f172a; display: flex; align-items: center; gap: 8px; }
+.car-loan-header .badge { font-size: 11px; padding: 3px 10px; border-radius: 12px; background: #eef2ff; color: #4338ca; }
 .car-loan-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin-bottom: 20px; }
-.car-stat { background: #1e293b; border-radius: 12px; padding: 16px 18px; border: 1px solid #334155; }
-.car-stat .label { font-size: 12px; color: #94a3b8; margin-bottom: 6px; }
+.car-stat { background: #ffffff; border-radius: 12px; padding: 16px 18px; border: 1px solid #e2e8f0; box-shadow: 0 1px 3px rgba(15,23,42,0.04); }
+.car-stat .label { font-size: 12px; color: #64748b; margin-bottom: 6px; }
 .car-stat .val { font-size: 22px; font-weight: bold; font-variant-numeric: tabular-nums; }
-.car-stat .val.purple { color: #818cf8; }
-.car-stat .val.green { color: #34d399; }
-.car-stat .val.amber { color: #fbbf24; }
-.car-stat .val.cyan { color: #22d3ee; }
-.car-stat .sub { font-size: 11px; color: #64748b; margin-top: 4px; }
+.car-stat .val.purple { color: #6366f1; }
+.car-stat .val.green { color: #16a34a; }
+.car-stat .val.amber { color: #d97706; }
+.car-stat .val.cyan { color: #0891b2; }
+.car-stat .sub { font-size: 11px; color: #94a3b8; margin-top: 4px; }
 .car-loan-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-.car-chart-card { background: #1e293b; border-radius: 12px; padding: 20px; border: 1px solid #334155; }
-.car-chart-card h3 { font-size: 14px; color: #cbd5e1; margin-bottom: 16px; }
+.car-chart-card { background: #ffffff; border-radius: 12px; padding: 20px; border: 1px solid #e2e8f0; box-shadow: 0 1px 3px rgba(15,23,42,0.04); }
+.car-chart-card h3 { font-size: 14px; color: #334155; margin-bottom: 16px; }
 .car-progress-ring { position: relative; display: flex; align-items: center; justify-content: center; }
 .car-progress-ring canvas { width: 100% !important; }
 .car-progress-center { position: absolute; text-align: center; }
-.car-progress-center .pct { font-size: 32px; font-weight: bold; color: #818cf8; }
-.car-progress-center .pct-label { font-size: 12px; color: #64748b; }
+.car-progress-center .pct { font-size: 32px; font-weight: bold; color: #6366f1; }
+.car-progress-center .pct-label { font-size: 12px; color: #94a3b8; }
 .car-timeline { list-style: none; padding: 0; }
-.car-timeline li { position: relative; padding: 10px 0 10px 28px; border-left: 2px solid #334155; font-size: 13px; color: #cbd5e1; }
-.car-timeline li::before { content: ''; position: absolute; left: -5px; top: 14px; width: 8px; height: 8px; border-radius: 50%; background: #475569; }
-.car-timeline li.active { color: #f1f5f9; font-weight: bold; }
-.car-timeline li.active::before { background: #818cf8; box-shadow: 0 0 8px rgba(129,140,248,0.5); }
-.car-timeline li.done::before { background: #34d399; }
-.car-timeline li .date { font-size: 11px; color: #64748b; display: block; }
-.car-timeline li .amount { color: #818cf8; }
-.car-timeline li.done .amount { color: #34d399; }
-.car-loan-table { background: #1e293b; border-radius: 12px; padding: 20px; border: 1px solid #334155; margin-top: 20px; }
-.car-loan-table h3 { font-size: 14px; color: #cbd5e1; margin-bottom: 12px; }
+.car-timeline li { position: relative; padding: 10px 0 10px 28px; border-left: 2px solid #e2e8f0; font-size: 13px; color: #475569; }
+.car-timeline li::before { content: ''; position: absolute; left: -5px; top: 14px; width: 8px; height: 8px; border-radius: 50%; background: #cbd5e1; }
+.car-timeline li.active { color: #0f172a; font-weight: bold; }
+.car-timeline li.active::before { background: #6366f1; box-shadow: 0 0 8px rgba(99,102,241,0.5); }
+.car-timeline li.done::before { background: #16a34a; }
+.car-timeline li .date { font-size: 11px; color: #94a3b8; display: block; }
+.car-timeline li .amount { color: #6366f1; }
+.car-timeline li.done .amount { color: #16a34a; }
+.car-loan-table { background: #ffffff; border-radius: 12px; padding: 20px; border: 1px solid #e2e8f0; box-shadow: 0 1px 3px rgba(15,23,42,0.04); margin-top: 20px; }
+.car-loan-table h3 { font-size: 14px; color: #334155; margin-bottom: 12px; }
 .car-loan-table table { width: 100%; border-collapse: collapse; }
-.car-loan-table th { text-align: left; padding: 8px 12px; font-size: 12px; color: #94a3b8; border-bottom: 1px solid #334155; font-weight: normal; }
-.car-loan-table td { padding: 8px 12px; font-size: 12px; border-bottom: 1px solid rgba(30,41,59,0.8); }
-.car-loan-table tr:hover { background: rgba(51,65,85,0.3); }
-.car-loan-table .status-paid { color: #34d399; font-size: 11px; }
-.car-loan-table .status-current { color: #818cf8; font-size: 11px; font-weight: bold; }
-.car-loan-table .status-future { color: #64748b; font-size: 11px; }
+.car-loan-table th { text-align: left; padding: 8px 12px; font-size: 12px; color: #64748b; border-bottom: 2px solid #e2e8f0; font-weight: 600; }
+.car-loan-table td { padding: 8px 12px; font-size: 12px; border-bottom: 1px solid #f1f5f9; color: #475569; }
+.car-loan-table tr:hover { background: #f8fafc; }
+.car-loan-table .status-paid { color: #16a34a; font-size: 11px; cursor: pointer; padding: 2px 8px; border-radius: 4px; background: #f0fdf4; user-select: none; }
+.car-loan-table .status-paid:hover { background: #dcfce7; }
+.car-loan-table .status-current { color: #6366f1; font-size: 11px; font-weight: bold; cursor: pointer; padding: 2px 8px; border-radius: 4px; background: #eef2ff; user-select: none; }
+.car-loan-table .status-current:hover { background: #ddd6fe; }
+.car-loan-table .status-future { color: #94a3b8; font-size: 11px; cursor: pointer; padding: 2px 8px; border-radius: 4px; background: #f8fafc; user-select: none; }
+.car-loan-table .status-future:hover { background: #f1f5f9; }
+/* 还款明细折叠 */
+.loan-detail-wrap { margin-top: 20px; }
+.loan-detail-head { display: flex; align-items: center; gap: 10px; padding: 14px 20px; background: #ffffff; border-radius: 12px 12px 0 0; border: 1px solid #e2e8f0; border-bottom: none; cursor: pointer; user-select: none; }
+.loan-detail-head h3 { font-size: 14px; color: #334155; flex: 1; }
+.loan-detail-toggle { font-size: 12px; color: #6366f1; background: #eef2ff; border: none; border-radius: 6px; padding: 5px 12px; cursor: pointer; font-family: inherit; font-weight: bold; }
+.loan-detail-toggle:hover { background: #e0e7ff; }
+.loan-detail-body { overflow-y: auto; transition: max-height 0.3s ease; max-height: 440px; border-left: 1px solid #e2e8f0; border-right: 1px solid #e2e8f0; border-bottom: 1px solid #e2e8f0; border-radius: 0 0 12px 12px; }
+.loan-detail-body.collapsed { max-height: 0; overflow: hidden; border: none; }
+.car-loan-table tbody tr { cursor: pointer; }
 
-@media (max-width: 768px) {
-  .car-loan-grid { grid-template-columns: 1fr; }
-  .car-loan-stats { grid-template-columns: 1fr 1fr; }
-}
+/* 工具类：替代重复内联 style */
+.ta-r { text-align: right; }
+.ta-c { text-align: center; }
+.bg-green { background: #f0fdf4; }
+.bg-red { background: #fef2f2; }
+.bg-blue { background: #eef2ff; }
+.bg-amber { background: #fffbeb; }
 
 /* Full width chart */
 .full-chart { grid-column: 1 / -1; }
 
+/* 表格响应式：小屏横向滚动 */
+.table-card, .car-loan-table { overflow-x: auto; }
+.table-card table, .car-loan-table table { min-width: 480px; }
+
 @media (max-width: 768px) {
+  .car-loan-grid { grid-template-columns: 1fr; }
+  .car-loan-stats { grid-template-columns: 1fr 1fr; }
+  .entry-row { grid-template-columns: 1fr 120px 60px; }
   .charts-grid { grid-template-columns: 1fr; }
   .kpi-grid { grid-template-columns: 1fr 1fr; }
+  h1 { font-size: 20px; }
+  .container { padding: 0; }
 }
 </style>
 </head>
 <body>
 <div class="container">
   <h1>个人财务仪表盘</h1>
-  <p class="subtitle">数据截至 2026年4月30日 · 余额记账法</p>
+  <p class="subtitle" id="subtitle">数据截至 2026年4月30日 · 余额记账法</p>
 
   <!-- KPI Cards -->
   <div class="kpi-grid">
     <div class="kpi-card">
-      <div class="label">净资产</div>
-      <div class="value green">¥72,167.22</div>
-      <div class="change">总资产 ¥74,442 - 信用卡 ¥2,275</div>
+      <div class="label">综合净资产</div>
+      <div class="value green" id="kpiNetWorth">¥0</div>
+      <div class="change" id="kpiNetWorthSub"></div>
     </div>
     <div class="kpi-card">
-      <div class="label">理财产品</div>
-      <div class="value blue">¥56,474.74</div>
-      <div class="change">占总资产 75.9%</div>
+      <div class="label">金融资产</div>
+      <div class="value blue" id="kpiAssets">¥0</div>
+      <div class="change">活期+定期+理财</div>
     </div>
     <div class="kpi-card">
       <div class="label">应收账款</div>
-      <div class="value yellow">¥28,000</div>
-      <div class="change">武帅3k + 展15k + 孙阳平10k</div>
+      <div class="value yellow" id="kpiReceivable">¥0</div>
+      <div class="change" id="kpiReceivableSub"></div>
     </div>
     <div class="kpi-card">
       <div class="label">待还负债</div>
-      <div class="value red">¥4,964.11</div>
-      <div class="change">信用卡2,275 + 欠孙天雨2,689</div>
+      <div class="value red" id="kpiLiability">¥0</div>
+      <div class="change" id="kpiLiabilitySub"></div>
     </div>
   </div>
 
-  <!-- Reminder -->
-  <div class="reminder">
+  <!-- 资金变动录入 -->
+  <div class="entry-card">
+    <div class="entry-head" id="entryHead">
+      <h3>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20v-6M6 20V10M18 20V4"/></svg>
+        资金变动录入
+      </h3>
+      <span class="hint-inline">填各账户当前余额 → 保存，看板自动按最新数据刷新</span>
+      <button class="entry-toggle" id="entryToggle">收起 ▲</button>
+    </div>
+    <div class="entry-body" id="entryBody">
+      <p class="hint">填好下面各账户「当前余额」后点保存，系统会自动和上一次记录对比，算出每个账户的增减与净资产变动。数据存在本机浏览器，刷新不丢；建议定期导出备份或下载 Excel 同步。</p>
+
+      <div class="entry-toolbar">
+        <label>记录日期</label>
+        <input type="date" id="entryDate">
+        <label style="margin-left:8px;">备注</label>
+        <input type="text" id="entryNote" placeholder="如：8月更新" style="width:160px;">
+        <label style="margin-left:8px;">理财产品截图(可选)</label>
+        <input type="file" id="entryShot" accept="image/*">
+        <span class="file-note" id="shotHint"></span>
+      </div>
+
+      <div id="entryForm"></div>
+
+      <div class="entry-actions">
+        <button class="btn btn-primary" id="btnSave">保存本次快照</button>
+        <button class="btn btn-ghost" id="btnCopyLast">复制上次余额</button>
+        <button class="btn btn-ghost" id="btnExcel">下载 Excel</button>
+        <button class="btn btn-ghost" id="btnExport">导出 JSON</button>
+        <button class="btn btn-ghost" id="btnImport">导入 JSON</button>
+        <input type="file" id="importFile" accept="application/json" style="display:none;">
+      </div>
+
+      <div class="diff-card" id="diffCard" style="display:none;"></div>
+
+      <div class="snap-history" id="snapHistory"></div>
+
+      <!-- 月度收支录入 -->
+      <div class="diff-card" style="margin-top:20px;border-color:#6366f1;">
+        <h4 style="color:#4338ca;">月度收支录入</h4>
+        <p style="font-size:12px;color:#64748b;margin-bottom:12px;">录入每月收入，图表和汇总会自动更新。固定支出（车贷/房租/车位/话费）已内置，无需录入。</p>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px;">
+          <label style="font-size:12px;color:#64748b;">月份</label>
+          <input type="month" id="incMonth" style="background:#f8fafc;border:1px solid #cbd5e1;color:#1e293b;border-radius:8px;padding:7px 10px;font-size:13px;font-family:inherit;">
+          <label style="font-size:12px;color:#64748b;margin-left:8px;">基本工资</label>
+          <input type="number" step="0.01" id="incBase" placeholder="0.00" style="width:120px;background:#f8fafc;border:1px solid #cbd5e1;color:#1e293b;border-radius:8px;padding:7px 10px;font-size:13px;font-family:inherit;text-align:right;">
+          <label style="font-size:12px;color:#64748b;margin-left:8px;">奖金/其他</label>
+          <input type="number" step="0.01" id="incBonus" placeholder="0.00" style="width:120px;background:#f8fafc;border:1px solid #cbd5e1;color:#1e293b;border-radius:8px;padding:7px 10px;font-size:13px;font-family:inherit;text-align:right;">
+          <label style="font-size:12px;color:#64748b;margin-left:8px;">备注</label>
+          <input type="text" id="incNote" placeholder="如：基本工资" style="width:120px;background:#f8fafc;border:1px solid #cbd5e1;color:#1e293b;border-radius:8px;padding:7px 10px;font-size:13px;font-family:inherit;">
+          <button class="btn btn-primary" id="btnSaveIncome" style="padding:7px 14px;">保存收入</button>
+        </div>
+        <div id="incomeList" style="margin-top:10px;"></div>
+      </div>
+
+      <!-- 账户管理 -->
+      <div class="diff-card" style="margin-top:20px;border-color:#0891b2;">
+        <h4 style="color:#0891b2;">账户管理</h4>
+        <p style="font-size:12px;color:#64748b;margin-bottom:12px;">新增理财/银行卡/债权/负债账户。内置账户不可删除，自定义账户可随时删。</p>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px;">
+          <label style="font-size:12px;color:#64748b;">名称</label>
+          <input type="text" id="newAccName" placeholder="如：交行理财" style="width:130px;background:#f8fafc;border:1px solid #cbd5e1;color:#1e293b;border-radius:8px;padding:7px 10px;font-size:13px;font-family:inherit;">
+          <label style="font-size:12px;color:#64748b;margin-left:4px;">类别</label>
+          <select id="newAccCat" style="background:#f8fafc;border:1px solid #cbd5e1;color:#1e293b;border-radius:8px;padding:7px 10px;font-size:13px;font-family:inherit;">
+            <option value="活期">活期</option>
+            <option value="定期">定期</option>
+            <option value="理财">理财</option>
+            <option value="债权">债权（借出）</option>
+            <option value="负债">负债（借入/信用卡）</option>
+          </select>
+          <label style="font-size:12px;color:#64748b;margin-left:4px;">初始余额</label>
+          <input type="number" step="0.01" id="newAccBal" placeholder="0.00" style="width:110px;background:#f8fafc;border:1px solid #cbd5e1;color:#1e293b;border-radius:8px;padding:7px 10px;font-size:13px;font-family:inherit;text-align:right;">
+          <button class="btn btn-primary" id="btnAddAcc" style="padding:7px 14px;background:#0891b2;">添加</button>
+        </div>
+        <div id="accList" style="margin-top:10px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reminder (dynamic) -->
+  <div class="reminder" id="reminderCard">
     <h3>近期提醒</h3>
-    <div class="reminder-item">
-      <span>7月付房租（¥7,650）+ 还孙天雨（¥2,689）</span>
-      <span class="tag">需准备 ¥10,339</span>
-    </div>
-    <div class="reminder-item">
-      <span>招行信用卡还款</span>
-      <span class="tag urgent">¥2,275.11</span>
-    </div>
+    <div id="reminderBody"></div>
   </div>
 
   <!-- Charts -->
@@ -154,6 +315,7 @@ tr:hover { background: rgba(51, 65, 85, 0.3); }
       <div class="chart-container" style="height:260px;">
         <canvas id="incomeChart"></canvas>
       </div>
+      <div class="chart-summary" id="incomeSummary"></div>
     </div>
 
     <!-- Asset Distribution -->
@@ -162,6 +324,7 @@ tr:hover { background: rgba(51, 65, 85, 0.3); }
       <div class="chart-container" style="height:280px;">
         <canvas id="assetPie"></canvas>
       </div>
+      <div class="chart-summary" id="assetSummary"></div>
     </div>
 
     <!-- Fixed Expense -->
@@ -170,6 +333,25 @@ tr:hover { background: rgba(51, 65, 85, 0.3); }
       <div class="chart-container" style="height:280px;">
         <canvas id="expensePie"></canvas>
       </div>
+      <div class="chart-summary" id="expenseSummary"></div>
+    </div>
+
+    <!-- Net Worth Trend -->
+    <div class="chart-card full-chart">
+      <h3>净资产变动趋势</h3>
+      <div class="chart-container" style="height:260px;">
+        <canvas id="netWorthChart"></canvas>
+      </div>
+      <div class="chart-summary" id="nwTrendSummary"></div>
+    </div>
+
+    <!-- Spending Analysis -->
+    <div class="chart-card full-chart">
+      <h3>月度消费分析 <small style="color:#94a3b8;font-weight:normal;font-size:12px;">（从快照自动计算）</small></h3>
+      <div class="chart-container" style="height:260px;">
+        <canvas id="spendingChart"></canvas>
+      </div>
+      <div class="chart-summary" id="spendingSummary"></div>
     </div>
 
     <!-- Income vs Fixed Expense -->
@@ -178,6 +360,7 @@ tr:hover { background: rgba(51, 65, 85, 0.3); }
       <div class="chart-container" style="height:260px;">
         <canvas id="compareChart"></canvas>
       </div>
+      <div class="chart-summary" id="compareSummary"></div>
     </div>
   </div>
 
@@ -185,7 +368,7 @@ tr:hover { background: rgba(51, 65, 85, 0.3); }
   <div class="car-loan-section">
     <div class="car-loan-header">
       <h2>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#818cf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 16H9m10 0h3v-3.15a1 1 0 0 0-.84-.99L16 11l-2.7-3.6a1 1 0 0 0-.8-.4H5.24a2 2 0 0 0-1.8 1.1l-.8 1.63A6 6 0 0 0 2 12.42V16h2"/><circle cx="6.5" cy="16.5" r="2.5"/><circle cx="16.5" cy="16.5" r="2.5"/></svg>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 16H9m10 0h3v-3.15a1 1 0 0 0-.84-.99L16 11l-2.7-3.6a1 1 0 0 0-.8-.4H5.24a2 2 0 0 0-1.8 1.1l-.8 1.63A6 6 0 0 0 2 12.42V16h2"/><circle cx="6.5" cy="16.5" r="2.5"/><circle cx="16.5" cy="16.5" r="2.5"/></svg>
         车贷还款看板
       </h2>
       <span class="badge">免息贷款</span>
@@ -236,38 +419,7 @@ tr:hover { background: rgba(51, 65, 85, 0.3); }
     <div class="car-loan-grid" style="margin-top:20px;">
       <div class="car-chart-card">
         <h3>还款里程碑</h3>
-        <ul class="car-timeline">
-          <li class="done">
-            开始还款
-            <span class="date">2025年2月</span>
-            <span class="amount">贷款 ¥160,000</span>
-          </li>
-          <li class="done">
-            还完25% (15期)
-            <span class="date">2026年4月</span>
-            <span class="amount">已还 ¥40,000 · 剩余 ¥120,000</span>
-          </li>
-          <li class="active">
-            当前进度
-            <span class="date">2026年5月 (第16期)</span>
-            <span class="amount">下次还款 ¥2,666.67</span>
-          </li>
-          <li>
-            还完50% (30期)
-            <span class="date">预计 2027年7月</span>
-            <span class="amount">累计 ¥80,000</span>
-          </li>
-          <li>
-            还完75% (45期)
-            <span class="date">预计 2028年10月</span>
-            <span class="amount">累计 ¥120,000</span>
-          </li>
-          <li>
-            全部还清 (60期)
-            <span class="date">预计 2030年1月</span>
-            <span class="amount">累计 ¥160,000</span>
-          </li>
-        </ul>
+        <ul class="car-timeline" id="carTimeline"></ul>
       </div>
       <div class="car-chart-card">
         <h3>年度还款计划</h3>
@@ -277,14 +429,22 @@ tr:hover { background: rgba(51, 65, 85, 0.3); }
       </div>
     </div>
 
-    <div class="car-loan-table">
-      <h3>还款明细</h3>
-      <table>
-        <thead>
-          <tr><th>期数</th><th>还款日期</th><th style="text-align:right">月供</th><th style="text-align:right">本金</th><th style="text-align:right">剩余本金</th><th>状态</th></tr>
-        </thead>
-        <tbody id="carLoanTableBody"></tbody>
-      </table>
+    <div class="loan-detail-wrap">
+      <div class="loan-detail-head" id="loanDetailHead">
+        <h3>还款明细</h3>
+        <span style="font-size:11px;color:#94a3b8;">共 60 期 · 点击状态可切换已还/未还</span>
+        <button class="loan-detail-toggle" id="loanDetailToggle">收起 ▲</button>
+      </div>
+      <div class="loan-detail-body" id="loanDetailBody">
+      <div class="car-loan-table" style="border-radius:0;border:none;margin-top:0;box-shadow:none;">
+        <table>
+          <thead>
+            <tr><th>期数</th><th>还款日期</th><th style="text-align:right">月供</th><th style="text-align:right">本金</th><th style="text-align:right">剩余本金</th><th>状态 <small style="color:#94a3b8;font-weight:normal;">(点击切换)</small></th></tr>
+          </thead>
+          <tbody id="carLoanTableBody"></tbody>
+        </table>
+      </div>
+      </div>
     </div>
   </div>
 
@@ -295,40 +455,7 @@ tr:hover { background: rgba(51, 65, 85, 0.3); }
       <thead>
         <tr><th>类别</th><th>账户/产品</th><th style="text-align:right">余额</th></tr>
       </thead>
-      <tbody>
-        <tr><td rowspan="5">活期存款</td><td>微信</td><td class="money" style="text-align:right">¥1.79</td></tr>
-        <tr><td>支付宝</td><td class="money" style="text-align:right">¥1.05</td></tr>
-        <tr><td>招商银行</td><td class="money" style="text-align:right">¥378.95</td></tr>
-        <tr><td>建设银行</td><td class="money" style="text-align:right">¥2.35</td></tr>
-        <tr><td>中国银行</td><td class="money" style="text-align:right">¥0.25</td></tr>
-        <tr style="background:rgba(16,185,129,0.08)"><td colspan="2"><strong>活期小计</strong></td><td class="money green" style="text-align:right">¥384.39</td></tr>
-        <tr><td>定期存款</td><td>农业银行</td><td class="money" style="text-align:right">¥17,583.20</td></tr>
-        <tr><td rowspan="5">理财产品</td><td>微信理财通</td><td class="money" style="text-align:right">¥32,904.81</td></tr>
-        <tr><td>支付宝余额宝</td><td class="money" style="text-align:right">¥4,236.83</td></tr>
-        <tr><td>支付宝基金</td><td class="money" style="text-align:right">¥3,422.40</td></tr>
-        <tr><td>微众银行</td><td class="money" style="text-align:right">¥5,031.13</td></tr>
-        <tr><td>招商银行理财</td><td class="money" style="text-align:right">¥10,879.57</td></tr>
-        <tr style="background:rgba(96,165,250,0.08)"><td colspan="2"><strong>理财小计</strong></td><td class="money blue" style="text-align:right">¥56,474.74</td></tr>
-        <tr style="background:rgba(16,185,129,0.05)"><td colspan="2"><strong>总资产</strong></td><td class="money green" style="text-align:right">¥74,442.33</td></tr>
-        <tr style="background:rgba(239,68,68,0.05)"><td>负债</td><td>招行信用卡</td><td class="money red" style="text-align:right">-¥2,275.11</td></tr>
-        <tr style="background:rgba(59,130,246,0.1)"><td colspan="2"><strong style="font-size:15px">净资产</strong></td><td class="money green" style="text-align:right;font-size:15px">¥72,167.22</td></tr>
-      </tbody>
-    </table>
-  </div>
-
-  <!-- Income Table -->
-  <div class="table-card">
-    <h3>2026年收入记录</h3>
-    <table>
-      <thead>
-        <tr><th>月份</th><th>基本工资</th><th>奖金/其他</th><th style="text-align:right">合计</th><th>备注</th></tr>
-      </thead>
-      <tbody>
-        <tr><td>1月</td><td>¥11,063.74</td><td>-</td><td class="money green" style="text-align:right">¥11,063.74</td><td>基本工资</td></tr>
-        <tr><td>2月</td><td>¥10,223.08</td><td class="money yellow">¥8,000</td><td class="money green" style="text-align:right">¥18,223.08</td><td>工资 + 奖励</td></tr>
-        <tr><td>3月</td><td>¥11,949.27</td><td>-</td><td class="money green" style="text-align:right">¥11,949.27</td><td>基本工资</td></tr>
-        <tr style="background:rgba(16,185,129,0.05)"><td><strong>合计</strong></td><td>¥33,236.09</td><td>¥8,000</td><td class="money green" style="text-align:right"><strong>¥41,236.09</strong></td><td>月均 ¥13,745</td></tr>
-      </tbody>
+      <tbody id="assetTableBody"></tbody>
     </table>
   </div>
 
@@ -339,240 +466,1134 @@ tr:hover { background: rgba(51, 65, 85, 0.3); }
       <thead>
         <tr><th>类型</th><th>对象</th><th style="text-align:right">金额</th><th>备注</th></tr>
       </thead>
-      <tbody>
-        <tr><td>借出</td><td>武帅</td><td class="money yellow" style="text-align:right">¥3,000</td><td>待收回</td></tr>
-        <tr><td>借出</td><td>展</td><td class="money yellow" style="text-align:right">¥15,000</td><td>待收回</td></tr>
-        <tr><td>借出</td><td>孙阳平</td><td class="money yellow" style="text-align:right">¥10,000</td><td>待收回</td></tr>
-        <tr style="background:rgba(16,185,129,0.05)"><td colspan="2"><strong>应收合计</strong></td><td class="money green" style="text-align:right"><strong>¥28,000</strong></td><td></td></tr>
-        <tr><td>借入</td><td>孙天雨</td><td class="money red" style="text-align:right">¥2,689</td><td>7月付房租时一并偿还</td></tr>
-        <tr style="background:rgba(59,130,246,0.08)"><td colspan="2"><strong>净债权</strong></td><td class="money blue" style="text-align:right"><strong>¥25,311</strong></td><td></td></tr>
-      </tbody>
+      <tbody id="debtTableBody"></tbody>
     </table>
   </div>
 
-  <p style="text-align:center;color:#475569;font-size:12px;margin-top:20px;">由 AI 财务助手生成 · 数据来源：用户提供</p>
+  <!-- Income Table -->
+  <div class="table-card">
+    <h3>2026年收入记录 <small style="color:#94a3b8;font-weight:normal;font-size:12px;">（动态）</small></h3>
+    <table>
+      <thead>
+        <tr><th>月份</th><th>基本工资</th><th>奖金/其他</th><th style="text-align:right">合计</th><th>备注</th></tr>
+      </thead>
+      <tbody id="incomeTableBody"></tbody>
+    </table>
+  </div>
+
+  <p style="text-align:center;color:#94a3b8;font-size:12px;margin-top:20px;">由 AI 财务助手生成 · 数据来源：用户提供 · 本地保存</p>
 </div>
 
 <script>
-const chartFont = { family: "'Microsoft YaHei', sans-serif" };
-Chart.defaults.font.family = chartFont.family;
-Chart.defaults.color = '#94a3b8';
+/* ============== 数据模型 ============== */
+const STORAGE_KEY = 'finance_dashboard_v1';
 
-// Income Bar Chart
-new Chart(document.getElementById('incomeChart'), {
-  type: 'bar',
-  data: {
-    labels: ['1月', '2月', '3月'],
-    datasets: [{
-      label: '基本工资',
-      data: [11063.74, 10223.08, 11949.27],
-      backgroundColor: 'rgba(96, 165, 250, 0.8)',
-      borderRadius: 6,
-    }, {
-      label: '奖金/其他',
-      data: [0, 8000, 0],
-      backgroundColor: 'rgba(251, 191, 36, 0.8)',
-      borderRadius: 6,
-    }]
-  },
-  options: {
-    responsive: true,
-    maintainAspectRatio: false,
-    plugins: {
-      legend: { position: 'top', labels: { padding: 16 } },
-      tooltip: { callbacks: { label: ctx => ctx.dataset.label + ': ¥' + ctx.parsed.y.toLocaleString() } }
-    },
-    scales: {
-      x: { grid: { display: false } },
-      y: { grid: { color: '#1e3a5f' }, ticks: { callback: v => '¥' + (v/1000) + 'k' } }
-    }
-  }
-});
+// 账户定义：type = asset(资产,正) / receivable(债权,正) / liability(负债,负)
+const SEED_ACCOUNTS = [
+  { id:'wx',      name:'微信',         cat:'活期', type:'asset',      balance:1.79 },
+  { id:'alipay',  name:'支付宝',       cat:'活期', type:'asset',      balance:1.05 },
+  { id:'cmb',     name:'招商银行',     cat:'活期', type:'asset',      balance:378.95 },
+  { id:'ccb',     name:'建设银行',     cat:'活期', type:'asset',      balance:2.35 },
+  { id:'boc',     name:'中国银行',     cat:'活期', type:'asset',      balance:0.25 },
+  { id:'abc',     name:'农业银行',     cat:'定期', type:'asset',      balance:17583.20 },
+  { id:'lc',      name:'微信理财通',   cat:'理财', type:'asset',      balance:32904.81 },
+  { id:'yeb',     name:'支付宝余额宝', cat:'理财', type:'asset',      balance:4236.83 },
+  { id:'fund',    name:'支付宝基金',   cat:'理财', type:'asset',      balance:3422.40 },
+  { id:'webank',  name:'微众银行',     cat:'理财', type:'asset',      balance:5031.13 },
+  { id:'cmbLc',   name:'招商银行理财', cat:'理财', type:'asset',      balance:10879.57 },
+  { id:'wu',      name:'武帅',         cat:'债权', type:'receivable', balance:3000 },
+  { id:'zhan',    name:'展',           cat:'债权', type:'receivable', balance:15000 },
+  { id:'sunyp',   name:'孙阳平',       cat:'债权', type:'receivable', balance:10000 },
+  { id:'ccDebt',  name:'招行信用卡',   cat:'负债', type:'liability',  balance:2275.11 },
+  { id:'sty',     name:'孙天雨',       cat:'负债', type:'liability',  balance:2689 },
+];
 
-// Asset Pie
-new Chart(document.getElementById('assetPie'), {
-  type: 'doughnut',
-  data: {
-    labels: ['活期 ¥384', '定期(农行) ¥17,583', '理财通 ¥32,905', '余额宝 ¥4,237', '基金 ¥3,422', '微众 ¥5,031', '招行理财 ¥10,880'],
-    datasets: [{
-      data: [384.39, 17583.20, 32904.81, 4236.83, 3422.40, 5031.13, 10879.57],
-      backgroundColor: ['#94a3b8', '#60a5fa', '#fbbf24', '#34d399', '#a78bfa', '#f472b6', '#38bdf8'],
-      borderWidth: 0,
-    }]
-  },
-  options: {
-    responsive: true,
-    maintainAspectRatio: false,
-    cutout: '55%',
-    plugins: {
-      legend: { position: 'right', labels: { padding: 8, font: { size: 11 } } },
-      tooltip: { callbacks: { label: ctx => ctx.label + ' (' + (ctx.parsed / 74442.33 * 100).toFixed(1) + '%)' } }
-    }
-  }
-});
+// 收入记录：month 为 YYYY-MM，base 基本工资，bonus 奖金/其他
+const SEED_INCOMES = [
+  { month: '2026-01', base: 11063.74, bonus: 0,      note: '基本工资' },
+  { month: '2026-02', base: 10223.08, bonus: 8000,   note: '工资 + 奖励' },
+  { month: '2026-03', base: 11949.27, bonus: 0,      note: '基本工资' },
+];
 
-// Expense Pie
-new Chart(document.getElementById('expensePie'), {
-  type: 'doughnut',
-  data: {
-    labels: ['车贷 ¥2,667', '房租 ¥2,550', '车位 ¥250', '话费 ¥130'],
-    datasets: [{
-      data: [2667, 2550, 250, 130],
-      backgroundColor: ['#6366f1', '#0ea5e9', '#f59e0b', '#10b981'],
-      borderWidth: 0,
-    }]
-  },
-  options: {
-    responsive: true,
-    maintainAspectRatio: false,
-    cutout: '55%',
-    plugins: {
-      legend: { position: 'right', labels: { padding: 8, font: { size: 11 } } },
-      tooltip: { callbacks: { label: ctx => ctx.label + ' (' + (ctx.parsed / 5597 * 100).toFixed(1) + '%)' } }
-    }
-  }
-});
+// 固定支出定义（每月固定，不随快照变）
+const FIXED_EXPENSES = [
+  { id: 'car',     name: '车贷', amount: 2666.67, note: '2025.02起 5年60期 免息' },
+  { id: 'rent',    name: '房租', amount: 2550,    note: '每3个月付一次 ¥7,650' },
+  { id: 'parking', name: '车位', amount: 250,     note: '' },
+  { id: 'phone',   name: '话费', amount: 130,     note: '' },
+];
+const FIXED_EXPENSE_TOTAL = FIXED_EXPENSES.reduce((s,e)=>s+e.amount, 0); // 5596.67
 
-// Compare Chart
-new Chart(document.getElementById('compareChart'), {
-  type: 'bar',
-  data: {
-    labels: ['1月', '2月', '3月'],
-    datasets: [{
-      label: '收入',
-      data: [11063.74, 18223.08, 11949.27],
-      backgroundColor: 'rgba(52, 211, 153, 0.8)',
-      borderRadius: 6,
-    }, {
-      label: '固定支出',
-      data: [5597, 5597, 5597],
-      backgroundColor: 'rgba(248, 113, 113, 0.8)',
-      borderRadius: 6,
-    }]
-  },
-  options: {
-    responsive: true,
-    maintainAspectRatio: false,
-    plugins: {
-      legend: { position: 'top', labels: { padding: 16 } },
-      tooltip: { callbacks: { label: ctx => ctx.dataset.label + ': ¥' + ctx.parsed.y.toLocaleString() } }
-    },
-    scales: {
-      x: { grid: { display: false } },
-      y: { grid: { color: '#1e3a5f' }, ticks: { callback: v => '¥' + (v/1000) + 'k' } }
-    }
-  }
-});
-</script>
-
-<script>
-// Car Loan Data
-const carLoan = {
-  total: 160000, monthly: 2666.67, totalMonths: 60, monthsPaid: 15,
-  startDate: '2025-02', nextPayment: '2026-05'
-};
-
-// Car Progress Doughnut
-new Chart(document.getElementById('carProgressChart'), {
-  type: 'doughnut',
-  data: {
-    labels: ['已还 ¥40,000', '剩余 ¥120,000'],
-    datasets: [{
-      data: [40000, 120000],
-      backgroundColor: ['rgba(129,140,248,0.85)', 'rgba(51,65,85,0.5)'],
-      borderWidth: 0,
-    }]
-  },
-  options: {
-    responsive: true, maintainAspectRatio: false,
-    cutout: '72%',
-    plugins: {
-      legend: { display: false },
-      tooltip: { callbacks: { label: ctx => ctx.label } }
-    }
-  }
-});
-
-// Car Balance Trend
-const balanceLabels = [];
-const balanceData = [];
-let bal = 160000;
-for (let i = 0; i <= 60; i++) {
-  const d = new Date(2025, 1 + i - 1, 1);
-  if (i <= carLoan.monthsPaid || i % 6 === 0 || i === 60) {
-    balanceLabels.push(i === 0 ? '放款' : `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}`);
-    balanceData.push(Math.round(bal));
-  }
-  bal -= 160000 / 60;
+function seedState() {
+  const balances = {};
+  SEED_ACCOUNTS.forEach(a => balances[a.id] = a.balance);
+  return {
+    accounts: SEED_ACCOUNTS.map(a => ({ ...a })),
+    snapshots: [{ date: '2026-04-30', balances, note: '初始盘点', shot: null }],
+    incomes: SEED_INCOMES.map(i => ({ ...i })),
+  };
 }
-new Chart(document.getElementById('carBalanceChart'), {
-  type: 'line',
-  data: {
-    labels: balanceLabels,
-    datasets: [{
-      label: '剩余本金',
-      data: balanceData,
-      borderColor: '#818cf8',
-      backgroundColor: 'rgba(129,140,248,0.1)',
-      fill: true,
-      tension: 0.1,
-      pointRadius: 3,
-      pointBackgroundColor: '#818cf8',
-      borderWidth: 2,
-    }]
-  },
-  options: {
+
+let state = loadState();
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.accounts && parsed.snapshots) {
+        // 兼容旧数据：补充 incomes 字段
+        if (!parsed.incomes) parsed.incomes = SEED_INCOMES.map(i => ({ ...i }));
+        return parsed;
+      }
+    }
+  } catch (e) { /* ignore */ }
+  return seedState();
+}
+
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {
+    alert('保存失败：浏览器存储空间可能已满（截图过大）。建议删除含截图的快照或导出备份。');
+  }
+}
+
+/* ============== 计算 ============== */
+function sumBy(type) { return state.accounts.filter(a => a.type === type).reduce((s,a)=>s+a.balance, 0); }
+function financialAssets() {
+  return state.accounts.filter(a => a.type === 'asset').reduce((s,a)=>s+a.balance, 0);
+}
+function receivable() { return sumBy('receivable'); }
+function liability()  { return sumBy('liability'); }
+function netWorth() { return financialAssets() + receivable() - liability(); }
+
+/* 收入计算 */
+function totalIncome() { return state.incomes.reduce((s,i)=>s+i.base+i.bonus, 0); }
+function avgIncome() { return state.incomes.length ? totalIncome() / state.incomes.length : 0; }
+function incomeForMonth(month) { return state.incomes.find(i => i.month === month); }
+function incomeTotalForMonth(month) { const i = incomeForMonth(month); return i ? i.base + i.bonus : 0; }
+
+/* 变动消费：从两次快照自动算（本期消费 = 上期金融资产 - 本期金融资产 + 本期收入） */
+function variableSpendingForPeriod(prevSnap, curSnap) {
+  if (!prevSnap || !curSnap) return 0;
+  let prevFa = 0, curFa = 0;
+  state.accounts.forEach(a => {
+    if (a.type === 'asset') {
+      prevFa += prevSnap.balances[a.id] || 0;
+      curFa += curSnap.balances[a.id] || 0;
+    }
+  });
+  // 估算该期间收入（取两个快照日期之间的月份收入）
+  const inc = incomeBetween(prevSnap.date, curSnap.date);
+  return Math.round((prevFa - curFa + inc) * 100) / 100;
+}
+
+function incomeBetween(fromDate, toDate) {
+  // 简单实现：累加 fromDate 到 toDate 之间所有月份的收入
+  return state.incomes.filter(i => i.month >= fromDate.slice(0,7) && i.month <= toDate.slice(0,7))
+    .reduce((s,i)=>s+i.base+i.bonus, 0);
+}
+
+const fmt = n => '¥' + Number(n).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt0 = n => '¥' + Math.round(n).toLocaleString('zh-CN');
+
+/* ============== 动态近期提醒 ============== */
+function renderReminders() {
+  const now = new Date();
+  const y = now.getFullYear(), m = now.getMonth(); // 0-based
+  const curMonth = m + 1; // 1-based 当前月
+
+  // 房租：每3个月付一次（1/4/7/10月）
+  const rentMonths = [1, 4, 7, 10];
+  let nextRent = null;
+  for (const rm of rentMonths) {
+    if (rm >= curMonth) { nextRent = { month: rm, year: y }; break; }
+  }
+  if (!nextRent) nextRent = { month: rentMonths[0], year: y + 1 };
+
+  const prevIdx = (rentMonths.indexOf(nextRent.month) - 1 + rentMonths.length) % rentMonths.length;
+  const prevRentMonth = rentMonths[prevIdx];
+  const prevRentYear = prevRentMonth > nextRent.month ? nextRent.year - 1 : nextRent.year;
+
+  const styAmount = 2689;
+  const cc = state.accounts.find(a => a.id === 'ccDebt');
+  const ccBalance = cc ? cc.balance : 0;
+
+  const doneList = getDoneReminders();
+  let html = '';
+
+  // 1) 上次房租是否逾期未付（当前已过上次付款月底，且还没到下次付款月）
+  const daysInPrevMonth = new Date(prevRentYear, prevRentMonth, 0).getDate();
+  const prevDueDate = `${prevRentYear}-${String(prevRentMonth).padStart(2,'0')}-${String(daysInPrevMonth).padStart(2,'0')}`;
+  const todayStr = `${y}-${String(curMonth).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+  if (todayStr > prevDueDate && curMonth !== nextRent.month) {
+    const key = `rent_overdue_${prevRentYear}_${prevRentMonth}`;
+    if (!doneList.includes(key)) {
+      html += `<div class="reminder-item">
+        <span><strong>⚠ ${prevRentYear}年${prevRentMonth}月房租 + 还孙天雨</strong>（可能已付）</span>
+        <span class="tag urgent">¥${(7650 + styAmount).toLocaleString()}</span>
+        <button class="snap-del" onclick="markReminderDone('${key}')" title="标记已处理" style="color:#16a34a;font-size:14px;">✓</button>
+      </div>`;
+    }
+  }
+
+  // 2) 下次房租
+  const keyRent = `rent_next_${nextRent.year}_${nextRent.month}`;
+  if (!doneList.includes(keyRent)) {
+    html += `<div class="reminder-item">
+      <span>${nextRent.year}年${nextRent.month}月付房租（¥7,650）+ 还孙天雨（¥${styAmount.toLocaleString()}）</span>
+      <span class="tag">需准备 ¥${(7650 + styAmount).toLocaleString()}</span>
+      <button class="snap-del" onclick="markReminderDone('${keyRent}')" title="标记已处理" style="color:#16a34a;font-size:14px;">✓</button>
+    </div>`;
+  }
+
+  // 3) 信用卡（每月固定，读实时余额）
+  const keyCc = `cc_${y}_${curMonth}`;
+  if (!doneList.includes(keyCc) && ccBalance > 0) {
+    html += `<div class="reminder-item">
+      <span>${y}年${curMonth}月 招行信用卡还款</span>
+      <span class="tag urgent">¥${ccBalance.toLocaleString('zh-CN', {minimumFractionDigits:2, maximumFractionDigits:2})}</span>
+      <button class="snap-del" onclick="markReminderDone('${keyCc}')" title="标记已处理" style="color:#16a34a;font-size:14px;">✓</button>
+    </div>`;
+  }
+
+  // 4) 车贷当期
+  if (carLoanMonthsPaid < 60) {
+    const nextD = new Date(2025, 1 + carLoanMonthsPaid, 1);
+    const keyCar = `car_${carLoanMonthsPaid}`;
+    if (!doneList.includes(keyCar)) {
+      html += `<div class="reminder-item">
+        <span>${nextD.getFullYear()}年${nextD.getMonth()+1}月 车贷还款（第${carLoanMonthsPaid+1}期）</span>
+        <span class="tag" style="background:#eef2ff;color:#4338ca;">¥2,666.67</span>
+        <button class="snap-del" onclick="markReminderDone('${keyCar}')" title="标记已处理" style="color:#16a34a;font-size:14px;">✓</button>
+      </div>`;
+    }
+  }
+
+  // 如果全部已处理
+  if (html === '') {
+    html = `<div class="reminder-item" style="background:#f0fdf4;border-color:#86efac;">
+      <span>✅ 当前无待办提醒</span>
+      <button class="snap-del" onclick="clearDoneReminders()" title="重置提醒" style="color:#64748b;font-size:12px;">重置</button>
+    </div>`;
+  } else {
+    html += `<div style="text-align:right;margin-top:6px;"><button onclick="clearDoneReminders()" style="background:none;border:none;color:#94a3b8;font-size:11px;cursor:pointer;">重置已处理的提醒</button></div>`;
+  }
+
+  document.getElementById('reminderBody').innerHTML = html;
+}
+
+/* ============== 渲染：KPI ============== */
+function renderKPI() {
+  const fa = financialAssets(), rec = receivable(), liab = liability(), nw = netWorth();
+  document.getElementById('kpiNetWorth').textContent = fmt0(nw);
+  document.getElementById('kpiNetWorthSub').textContent =
+    `金融资产 ${fmt0(fa)} + 应收 ${fmt0(rec)} - 负债 ${fmt0(liab)}`;
+  document.getElementById('kpiAssets').textContent = fmt0(fa);
+  document.getElementById('kpiReceivable').textContent = fmt0(rec);
+  document.getElementById('kpiReceivableSub').textContent = '武帅3k + 展15k + 孙阳平10k';
+  document.getElementById('kpiLiability').textContent = fmt0(liab);
+  document.getElementById('kpiLiabilitySub').textContent = '信用卡2,275 + 欠孙天雨2,689';
+  const last = state.snapshots[state.snapshots.length - 1];
+  document.getElementById('subtitle').textContent =
+    `数据截至 ${last.date} · 余额记账法 · 共 ${state.snapshots.length} 次记录`;
+}
+
+/* ============== 渲染：资产表 ============== */
+function renderAssetTable() {
+  const tb = document.getElementById('assetTableBody');
+  const cats = ['活期','定期','理财'];
+  let html = '', lastCat = null, subtotal = 0;
+  const assetAccs = state.accounts.filter(a => a.type === 'asset');
+  assetAccs.forEach(a => {
+    if (a.cat !== lastCat) {
+      if (lastCat !== null) {
+        html += `<tr style="background:#f0fdf4"><td colspan="2"><strong>${lastCat}小计</strong></td><td class="money green" style="text-align:right">${fmt(subtotal)}</td></tr>`;
+        subtotal = 0;
+      }
+      lastCat = a.cat;
+      const span = assetAccs.filter(x => x.cat === a.cat).length;
+      html += `<tr><td rowspan="${span}">${a.cat}</td><td>${a.name}</td><td class="money" style="text-align:right">${fmt(a.balance)}</td></tr>`;
+    } else {
+      html += `<tr><td>${a.name}</td><td class="money" style="text-align:right">${fmt(a.balance)}</td></tr>`;
+    }
+    subtotal += a.balance;
+  });
+  if (lastCat !== null) {
+    html += `<tr style="background:#f0fdf4"><td colspan="2"><strong>${lastCat}小计</strong></td><td class="money green" style="text-align:right">${fmt(subtotal)}</td></tr>`;
+  }
+  html += `<tr style="background:#f0fdf4"><td colspan="2"><strong>金融资产合计</strong></td><td class="money green" style="text-align:right">${fmt(financialAssets())}</td></tr>`;
+  const cc = state.accounts.find(a => a.id === 'ccDebt');
+  if (cc && cc.balance > 0) {
+    html += `<tr style="background:#fef2f2"><td>负债</td><td>${cc.name}</td><td class="money red" style="text-align:right">-${fmt(cc.balance)}</td></tr>`;
+  }
+  html += `<tr style="background:#eef2ff"><td colspan="2"><strong style="font-size:15px">综合净资产</strong></td><td class="money green" style="text-align:right;font-size:15px">${fmt(netWorth())}</td></tr>`;
+  tb.innerHTML = html;
+}
+
+/* ============== 渲染：债务表 ============== */
+function renderDebtTable() {
+  const tb = document.getElementById('debtTableBody');
+  // 过滤掉余额为 0 的（已收回/已还清）
+  const recAccs = state.accounts.filter(a => a.type === 'receivable' && a.balance > 0);
+  const liabAccs = state.accounts.filter(a => a.type === 'liability' && a.balance > 0);
+  const totalRec = receivable();
+  const totalLiab = liability();
+  let html = '';
+  if (recAccs.length === 0) {
+    html += `<tr><td colspan="4" style="text-align:center;color:#94a3b8;padding:18px;">✅ 借出已全部收回</td></tr>`;
+  } else {
+    recAccs.forEach(a => {
+      html += `<tr><td>借出</td><td>${a.name}</td><td class="money yellow" style="text-align:right">${fmt(a.balance)}</td><td>待收回</td></tr>`;
+    });
+  }
+  html += `<tr style="background:#f0fdf4"><td colspan="2"><strong>应收合计</strong></td><td class="money green" style="text-align:right"><strong>${fmt(totalRec)}</strong></td><td></td></tr>`;
+  if (liabAccs.length === 0) {
+    html += `<tr><td colspan="4" style="text-align:center;color:#94a3b8;padding:18px;">✅ 负债已全部还清</td></tr>`;
+  } else {
+    liabAccs.forEach(a => {
+      const note = a.id === 'sty' ? '7月付房租时一并偿还' : '掌上生活';
+      html += `<tr><td>借入/负债</td><td>${a.name}</td><td class="money red" style="text-align:right">${fmt(a.balance)}</td><td>${note}</td></tr>`;
+    });
+  }
+  html += `<tr style="background:#eef2ff"><td colspan="2"><strong>净债权</strong></td><td class="money blue" style="text-align:right"><strong>${fmt(totalRec - totalLiab)}</strong></td><td></td></tr>`;
+  tb.innerHTML = html;
+}
+
+/* ============== 渲染：收入表 ============== */
+function renderIncomeTable() {
+  const tb = document.getElementById('incomeTableBody');
+  const sorted = [...state.incomes].sort((a,b) => a.month.localeCompare(b.month));
+  let html = '';
+  let sumBase = 0, sumBonus = 0;
+  sorted.forEach(i => {
+    const monthLabel = parseInt(i.month.slice(5,7)) + '月';
+    const total = i.base + i.bonus;
+    sumBase += i.base; sumBonus += i.bonus;
+    const bonusHtml = i.bonus > 0 ? `<td class="money yellow">¥${i.bonus.toLocaleString()}</td>` : '<td>-</td>';
+    html += `<tr><td>${monthLabel}</td><td>¥${i.base.toLocaleString()}</td>${bonusHtml}<td class="money green" style="text-align:right">¥${total.toLocaleString()}</td><td>${i.note || ''}</td></tr>`;
+  });
+  const sumTotal = sumBase + sumBonus;
+  const avg = sorted.length ? Math.round(sumTotal / sorted.length) : 0;
+  html += `<tr style="background:#f0fdf4"><td><strong>合计</strong></td><td>¥${sumBase.toLocaleString()}</td><td>${sumBonus > 0 ? '¥'+sumBonus.toLocaleString() : '-'}</td><td class="money green" style="text-align:right"><strong>¥${sumTotal.toLocaleString()}</strong></td><td>月均 ¥${avg.toLocaleString()}</td></tr>`;
+  tb.innerHTML = html;
+}
+
+/* ============== 录入表单 ============== */
+function renderEntryForm() {
+  const wrap = document.getElementById('entryForm');
+  const groups = [
+    { cat: '活期', title: '活期存款' },
+    { cat: '定期', title: '定期存款' },
+    { cat: '理财', title: '理财产品' },
+    { cat: '债权', title: '借出 / 应收账款' },
+    { cat: '负债', title: '负债 / 待还款' },
+  ];
+  let html = '';
+  groups.forEach(g => {
+    const accs = state.accounts.filter(a => a.cat === g.cat);
+    if (!accs.length) return;
+    html += `<div class="entry-group-title">${g.title}</div>`;
+    accs.forEach(a => {
+      const tagClass = a.type === 'asset' ? 'tag-asset' : a.type === 'receivable' ? 'tag-receivable' : 'tag-liability';
+      const tagText = a.type === 'asset' ? '资产' : a.type === 'receivable' ? '应收' : '负债';
+      html += `<div class="entry-row">
+        <div class="acc-name"><span class="acc-tag ${tagClass}">${tagText}</span>${a.name}</div>
+        <input type="number" step="0.01" id="inp_${a.id}" value="${a.balance}">
+        <div style="font-size:11px;color:#94a3b8;">元</div>
+      </div>`;
+    });
+  });
+  wrap.innerHTML = html;
+}
+
+/* ============== 保存快照 ============== */
+let pendingShot = null;
+
+function saveSnapshot() {
+  const date = document.getElementById('entryDate').value || new Date().toISOString().slice(0,10);
+  const note = document.getElementById('entryNote').value.trim();
+  const balances = {};
+  state.accounts.forEach(a => {
+    const inp = document.getElementById('inp_' + a.id);
+    let v = parseFloat(inp.value);
+    if (isNaN(v) || v < 0) v = a.balance;
+    a.balance = Math.round(v * 100) / 100;
+    balances[a.id] = a.balance;
+  });
+  const prev = state.snapshots[state.snapshots.length - 1];
+  const snap = { date, balances, note: note || '手动更新', shot: pendingShot };
+  state.snapshots.push(snap);
+  saveState();
+  pendingShot = null;
+  document.getElementById('entryShot').value = '';
+  document.getElementById('shotHint').textContent = '';
+  refreshDisplays();          // 顶部 KPI / 资产表 / 债务表 / 图表全部按最新数据刷新
+  showDiff(prev, snap);
+  renderSnapHistory();
+  alert('已保存 ' + date + ' 的快照，看板已按最新数据更新。');
+}
+
+/* ============== 变动对比 ============== */
+function showDiff(prev, cur) {
+  const card = document.getElementById('diffCard');
+  if (!prev) { card.style.display = 'none'; return; }
+  const nwPrev = snapshotNetWorth(prev), nwCur = snapshotNetWorth(cur);
+  const delta = nwCur - nwPrev;
+  let rows = '';
+  state.accounts.forEach(a => {
+    const d = (cur.balances[a.id] || 0) - (prev.balances[a.id] || 0);
+    if (Math.abs(d) < 0.005) {
+      rows += `<div class="diff-row"><span class="nm">${a.name}</span><span class="dv flat">无变动</span></div>`;
+    } else {
+      const cls = d > 0 ? 'up' : 'down';
+      const sign = d > 0 ? '+' : '';
+      rows += `<div class="diff-row"><span class="nm">${a.name}</span><span class="dv ${cls}">${sign}${fmt(d)}</span></div>`;
+    }
+  });
+  const nwCls = delta > 0 ? 'up' : delta < 0 ? 'down' : 'flat';
+  const nwSign = delta > 0 ? '+' : '';
+  card.style.display = 'block';
+  card.innerHTML = `<h4>本次变动（${prev.date} → ${cur.date}）</h4>
+    <div class="summary">净资产变动：<span class="dv ${nwCls}" style="font-size:15px;">${nwSign}${fmt(delta)}</span>　（${fmt(nwPrev)} → ${fmt(nwCur)}）</div>
+    ${rows}`;
+}
+
+function snapshotNetWorth(snap) {
+  let fa = 0, rec = 0, liab = 0;
+  state.accounts.forEach(a => {
+    const b = snap.balances[a.id] || 0;
+    if (a.type === 'asset') fa += b;
+    else if (a.type === 'receivable') rec += b;
+    else liab += b;
+  });
+  return fa + rec - liab;
+}
+
+/* ============== 快照历史 ============== */
+function renderSnapHistory() {
+  const box = document.getElementById('snapHistory');
+  let html = '<h4 style="font-size:13px;color:#334155;margin-bottom:8px;">历史记录（' + state.snapshots.length + '）</h4>';
+  const sorted = [...state.snapshots].reverse();
+  sorted.forEach((s, idx) => {
+    const realIdx = state.snapshots.length - 1 - idx;
+    const nw = snapshotNetWorth(s);
+    const img = s.shot ? `<img src="${s.shot}" alt="截图">` : '';
+    const note = s.note ? `<span class="snap-note">${s.note}</span>` : '<span class="snap-note"></span>';
+    const del = realIdx === 0 ? '' : `<button class="snap-del" data-idx="${realIdx}" title="删除">✕</button>`;
+    html += `<div class="snap-item">${img}<span class="snap-date">${s.date}</span><span class="snap-nw">净资产 ${fmt0(nw)}</span>${note}${del}</div>`;
+  });
+  box.innerHTML = html;
+  box.querySelectorAll('.snap-del').forEach(btn => {
+    btn.addEventListener('click', e => {
+      const i = parseInt(e.target.dataset.idx);
+      if (confirm('确定删除 ' + state.snapshots[i].date + ' 的这条记录？')) {
+        state.snapshots.splice(i, 1);
+        // 回退 accounts.balance 到最新剩余快照
+        const latest = state.snapshots[state.snapshots.length - 1];
+        if (latest) {
+          state.accounts.forEach(a => {
+            a.balance = latest.balances[a.id] !== undefined ? latest.balances[a.id] : a.balance;
+          });
+        }
+        saveState();
+        renderEntryForm();
+        refreshDisplays();
+        renderSnapHistory();
+      }
+    });
+  });
+}
+
+/* ============== 图表 ============== */
+Chart.defaults.font.family = "'Microsoft YaHei', sans-serif";
+Chart.defaults.color = '#64748b';
+const GRID = '#e2e8f0';
+let assetPieChart, netWorthChart;
+
+function renderAssetPie() {
+  const cats = ['活期','定期','理财'];
+  const labels = [], data = [], colors = ['#94a3b8','#2563eb','#d97706'];
+  let total = financialAssets();
+  cats.forEach(c => {
+    const v = state.accounts.filter(a => a.type==='asset' && a.cat===c).reduce((s,a)=>s+a.balance,0);
+    labels.push(c + ' ' + fmt0(v)); data.push(Math.round(v));
+  });
+  if (assetPieChart) assetPieChart.destroy();
+  assetPieChart = new Chart(document.getElementById('assetPie'), {
+    type: 'doughnut',
+    data: { labels, datasets: [{ data, backgroundColor: colors, borderWidth: 0 }] },
+    options: {
+      responsive: true, maintainAspectRatio: false, cutout: '55%',
+      plugins: {
+        legend: { position: 'right', labels: { padding: 8, font: { size: 11 }, color: '#475569' } },
+        tooltip: { callbacks: { label: ctx => ctx.label + ' (' + (ctx.parsed/total*100).toFixed(1) + '%)' } }
+      }
+    }
+  });
+}
+
+function renderNetWorthChart() {
+  const labels = state.snapshots.map(s => s.date);
+  const data = state.snapshots.map(s => Math.round(snapshotNetWorth(s)));
+  if (netWorthChart) netWorthChart.destroy();
+  netWorthChart = new Chart(document.getElementById('netWorthChart'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: '综合净资产', data,
+        borderColor: '#6366f1', backgroundColor: 'rgba(99,102,241,0.10)',
+        fill: true, tension: 0.2, pointRadius: 4, pointBackgroundColor: '#6366f1', borderWidth: 2,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => '净资产 ' + fmt0(ctx.parsed.y) } }
+      },
+      scales: {
+        x: { grid: { display: false } },
+        y: { grid: { color: GRID }, ticks: { callback: v => '¥' + (v/10000).toFixed(0) + '万' } }
+      }
+    }
+  });
+}
+
+/* ============== 图表汇总数据 ============== */
+function renderChartSummaries() {
+  // 1) 收入汇总（动态读 state.incomes）
+  const sorted = [...state.incomes].sort((a,b) => a.month.localeCompare(b.month));
+  const incTotal = totalIncome();
+  const incAvg = avgIncome();
+  let incMax = 0, incMaxMonth = '', incMin = Infinity, incMinMonth = '', bonusTotal = 0;
+  sorted.forEach(i => {
+    const t = i.base + i.bonus;
+    if (t > incMax) { incMax = t; incMaxMonth = i.month; }
+    if (t < incMin) { incMin = t; incMinMonth = i.month; }
+    bonusTotal += i.bonus;
+  });
+  if (sorted.length === 0) { incMin = 0; incMinMonth = '-'; incMax = 0; incMaxMonth = '-'; }
+  const bonusPct = incTotal > 0 ? (bonusTotal / incTotal * 100).toFixed(1) : '0';
+  document.getElementById('incomeSummary').innerHTML = `
+    <div class="sum-item"><span class="sum-label">合计</span><span class="sum-val green">¥${incTotal.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2})}</span></div>
+    <div class="sum-item"><span class="sum-label">月均</span><span class="sum-val blue">¥${incAvg.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2})}</span></div>
+    <div class="sum-item"><span class="sum-label">最高</span><span class="sum-val">¥${incMax.toLocaleString()} (${parseInt((incMaxMonth||'--').slice(5,7))||'-'}月)</span></div>
+    <div class="sum-item"><span class="sum-label">最低</span><span class="sum-val">¥${incMin.toLocaleString()} (${parseInt((incMinMonth||'--').slice(5,7))||'-'}月)</span></div>
+    <div class="sum-item"><span class="sum-label">奖金占比</span><span class="sum-val amber">${bonusPct}%</span></div>`;
+
+  // 2) 资产分布汇总
+  const fa = financialAssets();
+  const cats = ['活期','定期','理财'];
+  let assetSums = '';
+  cats.forEach(c => {
+    const v = state.accounts.filter(a => a.type==='asset' && a.cat===c).reduce((s,a)=>s+a.balance,0);
+    const pct = (v/fa*100).toFixed(1);
+    const cls = c === '理财' ? 'amber' : c === '定期' ? 'blue' : '';
+    assetSums += `<div class="sum-item"><span class="sum-label">${c}</span><span class="sum-val ${cls}">¥${Math.round(v).toLocaleString()} (${pct}%)</span></div>`;
+  });
+  document.getElementById('assetSummary').innerHTML = assetSums +
+    `<div class="sum-item" style="border-top:1px solid #e2e8f0;padding-top:8px;margin-top:2px;width:100%;"><span class="sum-label">金融资产合计</span><span class="sum-val green">¥${fmt0(fa)}</span></div>`;
+
+  // 3) 固定支出汇总（动态读 FIXED_EXPENSES）
+  const expTotal = FIXED_EXPENSE_TOTAL;
+  const carItem = FIXED_EXPENSES.find(e => e.id === 'car');
+  const rentItem = FIXED_EXPENSES.find(e => e.id === 'rent');
+  document.getElementById('expenseSummary').innerHTML = `
+    <div class="sum-item"><span class="sum-label">月支出合计</span><span class="sum-val red">¥${expTotal.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2})}</span></div>
+    <div class="sum-item"><span class="sum-label">年支出</span><span class="sum-val red">¥${(expTotal*12).toLocaleString('zh-CN',{maximumFractionDigits:0})}</span></div>
+    <div class="sum-item"><span class="sum-label">车贷占比</span><span class="sum-val">${(carItem.amount/expTotal*100).toFixed(1)}%</span></div>
+    <div class="sum-item"><span class="sum-label">房租占比</span><span class="sum-val">${(rentItem.amount/expTotal*100).toFixed(1)}%</span></div>
+    <div class="sum-item"><span class="sum-label">占收入比</span><span class="sum-val amber">${incAvg > 0 ? (expTotal/incAvg*100).toFixed(1) : 0}%</span></div>`;
+
+  // 4) 净资产趋势汇总
+  const snaps = state.snapshots;
+  if (snaps.length >= 2) {
+    const nwFirst = snapshotNetWorth(snaps[0]);
+    const nwLast = snapshotNetWorth(snaps[snaps.length - 1]);
+    const nwDelta = nwLast - nwFirst;
+    const deltaCls = nwDelta >= 0 ? 'green' : 'red';
+    const deltaSign = nwDelta >= 0 ? '+' : '';
+    document.getElementById('nwTrendSummary').innerHTML = `
+      <div class="sum-item"><span class="sum-label">记录次数</span><span class="sum-val blue">${snaps.length} 次</span></div>
+      <div class="sum-item"><span class="sum-label">首次记录</span><span class="sum-val">¥${fmt0(nwFirst)}</span></div>
+      <div class="sum-item"><span class="sum-label">最新净资产</span><span class="sum-val green">¥${fmt0(nwLast)}</span></div>
+      <div class="sum-item"><span class="sum-label">累计变动</span><span class="sum-val ${deltaCls}">${deltaSign}${fmt0(nwDelta)}</span></div>`;
+  } else {
+    document.getElementById('nwTrendSummary').innerHTML =
+      `<div class="sum-item"><span class="sum-label" style="color:#94a3b8;">需至少 2 次快照才能显示趋势汇总（当前 ${snaps.length} 次）</span></div>`;
+  }
+
+  // 5) 收入 vs 支出汇总
+  const surplus = incAvg - expTotal;
+  const surplusPct = incAvg > 0 ? (surplus / incAvg * 100).toFixed(1) : 0;
+  const surplusCls = surplus >= 0 ? 'green' : 'red';
+  document.getElementById('compareSummary').innerHTML = `
+    <div class="sum-item"><span class="sum-label">月均收入</span><span class="sum-val green">¥${incAvg.toLocaleString()}</span></div>
+    <div class="sum-item"><span class="sum-label">月固定支出</span><span="sum-val red">¥${expTotal.toLocaleString()}</span></div>
+    <div class="sum-item"><span class="sum-label">月结余</span><span class="sum-val ${surplusCls}">¥${surplus.toLocaleString()}</span></div>
+    <div class="sum-item"><span class="sum-label">储蓄率</span><span class="sum-val ${surplusCls}">${surplusPct}%</span></div>
+    <div class="sum-item"><span class="sum-label">年预计结余</span><span class="sum-val ${surplusCls}">¥${(surplus*12).toLocaleString()}</span></div>`;
+}
+
+/* ============== 复制上次余额 ============== */
+function copyLastBalances() {
+  const last = state.snapshots[state.snapshots.length - 1];
+  if (!last) { alert('暂无历史快照可复制'); return; }
+  state.accounts.forEach(a => {
+    const inp = document.getElementById('inp_' + a.id);
+    if (inp && last.balances[a.id] !== undefined) inp.value = last.balances[a.id];
+  });
+  alert('已回填上次（' + last.date + '）的余额，请修改变化的账户后点保存。');
+}
+
+/* ============== 月度收支管理 ============== */
+function saveIncome() {
+  const month = document.getElementById('incMonth').value;
+  const base = parseFloat(document.getElementById('incBase').value) || 0;
+  const bonus = parseFloat(document.getElementById('incBonus').value) || 0;
+  const note = document.getElementById('incNote').value.trim() || (bonus > 0 ? '工资+奖金' : '基本工资');
+  if (!month) { alert('请选择月份'); return; }
+  if (base <= 0 && bonus <= 0) { alert('请输入金额'); return; }
+  // 如果该月已有记录，覆盖
+  const exist = state.incomes.findIndex(i => i.month === month);
+  if (exist >= 0) {
+    state.incomes[exist] = { month, base, bonus, note };
+  } else {
+    state.incomes.push({ month, base, bonus, note });
+  }
+  saveState();
+  refreshDisplays();
+  renderIncomeList();
+  // 清空输入
+  document.getElementById('incBase').value = '';
+  document.getElementById('incBonus').value = '';
+  document.getElementById('incNote').value = '';
+  alert('已保存 ' + month + ' 的收入记录');
+}
+
+function renderIncomeList() {
+  const box = document.getElementById('incomeList');
+  const sorted = [...state.incomes].sort((a,b) => b.month.localeCompare(a.month));
+  if (!sorted.length) { box.innerHTML = '<div style="font-size:12px;color:#94a3b8;padding:8px 0;">暂无收入记录</div>'; return; }
+  let html = '<div style="font-size:12px;color:#64748b;margin-bottom:6px;">已录入 ' + sorted.length + ' 个月：</div>';
+  sorted.forEach(i => {
+    const total = i.base + i.bonus;
+    html += `<div class="snap-item"><span class="snap-date">${i.month}</span><span class="snap-nw">合计 ¥${total.toLocaleString()}</span><span class="snap-note">${i.note} (基础¥${i.base.toLocaleString()}${i.bonus>0?'+奖金¥'+i.bonus.toLocaleString():''})</span><button class="snap-del" data-month="${i.month}" title="删除">✕</button></div>`;
+  });
+  box.innerHTML = html;
+  box.querySelectorAll('.snap-del').forEach(btn => {
+    btn.addEventListener('click', e => {
+      const m = e.target.dataset.month;
+      if (confirm('确定删除 ' + m + ' 的收入记录？')) {
+        state.incomes = state.incomes.filter(i => i.month !== m);
+        saveState();
+        refreshDisplays();
+        renderIncomeList();
+      }
+    });
+  });
+}
+
+/* ============== 账户增删 ============== */
+const BUILTIN_ACC_IDS = ['wx','alipay','cmb','ccb','boc','abc','lc','yeb','fund','webank','cmbLc','wu','zhan','sunyp','ccDebt','sty'];
+function addAccount() {
+  const name = document.getElementById('newAccName').value.trim();
+  const cat = document.getElementById('newAccCat').value;
+  const bal = parseFloat(document.getElementById('newAccBal').value) || 0;
+  if (!name) { alert('请输入账户名称'); return; }
+  const id = 'custom_' + Date.now();
+  const type = cat === '债权' ? 'receivable' : cat === '负债' ? 'liability' : 'asset';
+  state.accounts.push({ id, name, cat, type, balance: bal, custom: true });
+  // 同步到所有快照的 balances
+  state.snapshots.forEach(s => { s.balances[id] = bal; });
+  saveState();
+  renderEntryForm();
+  refreshDisplays();
+  renderAccList();
+  document.getElementById('newAccName').value = '';
+  document.getElementById('newAccBal').value = '';
+  alert('已添加账户：' + name);
+}
+
+function deleteAccount(id) {
+  const acc = state.accounts.find(a => a.id === id);
+  if (!acc) return;
+  if (!confirm('确定删除账户「' + acc.name + '」？相关历史快照数据也会清除。')) return;
+  state.accounts = state.accounts.filter(a => a.id !== id);
+  state.snapshots.forEach(s => { delete s.balances[id]; });
+  saveState();
+  renderEntryForm();
+  refreshDisplays();
+  renderAccList();
+}
+
+function renderAccList() {
+  const box = document.getElementById('accList');
+  let html = '<div style="font-size:12px;color:#64748b;margin-bottom:6px;">当前 ' + state.accounts.length + ' 个账户：</div>';
+  state.accounts.forEach(a => {
+    const tagClass = a.type === 'asset' ? 'tag-asset' : a.type === 'receivable' ? 'tag-receivable' : 'tag-liability';
+    const tagText = a.type === 'asset' ? '资产' : a.type === 'receivable' ? '应收' : '负债';
+    const delBtn = a.custom
+      ? `<button class="snap-del" onclick="deleteAccount('${a.id}')" title="删除" style="color:#dc2626;">✕</button>`
+      : '<span style="font-size:10px;color:#94a3b8;">内置</span>';
+    html += `<div class="snap-item"><span class="snap-date">${a.name}</span><span class="acc-tag ${tagClass}">${tagText}</span><span class="snap-note">${a.cat} · ¥${a.balance.toLocaleString()}</span>${delBtn}</div>`;
+  });
+  box.innerHTML = html;
+}
+
+/* ============== 提醒标记完成 ============== */
+const REMINDER_DONE_KEY = 'reminder_done_items';
+function getDoneReminders() { try { return JSON.parse(localStorage.getItem(REMINDER_DONE_KEY) || '[]'); } catch(e) { return []; } }
+function markReminderDone(key) {
+  const done = getDoneReminders();
+  if (!done.includes(key)) done.push(key);
+  try { localStorage.setItem(REMINDER_DONE_KEY, JSON.stringify(done)); } catch(e) {}
+  renderReminders();
+}
+function clearDoneReminders() {
+  try { localStorage.removeItem(REMINDER_DONE_KEY); } catch(e) {}
+  renderReminders();
+}
+
+/* ============== 刷新（除录入表单外） ============== */
+function refreshDisplays() {
+  renderKPI();
+  renderAssetTable();
+  renderDebtTable();
+  renderIncomeTable();
+  renderReminders();
+  renderAssetPie();
+  renderNetWorthChart();
+  renderSpendingChart();
+  renderIncomeChart();
+  renderExpensePie();
+  renderCompareChart();
+  renderChartSummaries();
+  updateCarLoanStats();
+  // 同步录入框当前值
+  state.accounts.forEach(a => {
+    const inp = document.getElementById('inp_' + a.id);
+    if (inp) inp.value = a.balance;
+  });
+}
+
+/* ============== 导入 / 导出 JSON ============== */
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = '财务数据_' + new Date().toISOString().slice(0,10) + '.json';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importJSON(file) {
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      if (!parsed.accounts || !parsed.snapshots) throw new Error('格式不对');
+      state = parsed;
+      saveState();
+      renderEntryForm();
+      refreshDisplays();
+      renderSnapHistory();
+      alert('导入成功，共 ' + state.snapshots.length + ' 条记录。');
+    } catch (err) {
+      alert('导入失败：文件格式不正确。');
+    }
+  };
+  reader.readAsText(file);
+}
+
+/* ============== 截图压缩 ============== */
+function handleShot(file) {
+  if (!file) { pendingShot = null; document.getElementById('shotHint').textContent = ''; return; }
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const img = new Image();
+    img.onload = () => {
+      const maxW = 800;
+      const scale = Math.min(1, maxW / img.width);
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      pendingShot = canvas.toDataURL('image/jpeg', 0.6);
+      document.getElementById('shotHint').textContent = '已选截图 (已压缩)';
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+/* ============== 下载 Excel ============== */
+function downloadExcel() {
+  if (typeof XLSX === 'undefined') { alert('Excel 组件未加载，请检查网络后刷新重试。'); return; }
+  const wb = XLSX.utils.book_new();
+
+  // 1) 资产明细
+  const assetRows = [['类别','账户/产品','余额(元)']];
+  const cats = ['活期','定期','理财'];
+  cats.forEach(c => {
+    const accs = state.accounts.filter(a => a.type==='asset' && a.cat===c);
+    accs.forEach((a,i) => assetRows.push([i===0?c:'', a.name, a.balance]));
+    const sub = accs.reduce((s,a)=>s+a.balance,0);
+    assetRows.push([c+'小计','', Math.round(sub*100)/100]);
+  });
+  assetRows.push(['金融资产合计','', Math.round(financialAssets()*100)/100]);
+  const cc = state.accounts.find(a => a.id==='ccDebt');
+  assetRows.push(['负债', cc.name, -Math.round(cc.balance*100)/100]);
+  assetRows.push(['综合净资产','', Math.round(netWorth()*100)/100]);
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(assetRows), '资产明细');
+
+  // 2) 债权债务
+  const debtRows = [['类型','对象','金额(元)','备注']];
+  state.accounts.filter(a=>a.type==='receivable').forEach(a => debtRows.push(['借出', a.name, a.balance, '待收回']));
+  debtRows.push(['应收合计','', Math.round(receivable()*100)/100, '']);
+  state.accounts.filter(a=>a.type==='liability').forEach(a => debtRows.push(['借入/负债', a.name, a.balance, a.id==='sty'?'7月付房租时一并偿还':'掌上生活']));
+  debtRows.push(['净债权','', Math.round((receivable()-liability())*100)/100, '']);
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(debtRows), '债权债务');
+
+  // 3) 快照历史
+  const snapRows = [['日期','金融资产(元)','应收(元)','负债(元)','净资产(元)','备注']];
+  state.snapshots.forEach(s => {
+    let fa=0, rec=0, liab=0;
+    state.accounts.forEach(a => { const b=s.balances[a.id]||0; if(a.type==='asset')fa+=b; else if(a.type==='receivable')rec+=b; else liab+=b; });
+    const nw = fa+rec-liab;
+    snapRows.push([s.date, Math.round(fa*100)/100, Math.round(rec*100)/100, Math.round(liab*100)/100, Math.round(nw*100)/100, s.note||'']);
+  });
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(snapRows), '快照历史');
+
+  // 4) 收入记录（动态读 state.incomes）
+  const sortedInc = [...state.incomes].sort((a,b) => a.month.localeCompare(b.month));
+  const incRows = [['月份','基本工资(元)','奖金/其他(元)','合计(元)','备注']];
+  let sumBase = 0, sumBonus = 0;
+  sortedInc.forEach(i => {
+    incRows.push([i.month, i.base, i.bonus, i.base + i.bonus, i.note || '']);
+    sumBase += i.base; sumBonus += i.bonus;
+  });
+  incRows.push(['合计', Math.round(sumBase*100)/100, Math.round(sumBonus*100)/100, Math.round((sumBase+sumBonus)*100)/100, '月均 ' + Math.round((sumBase+sumBonus)/Math.max(sortedInc.length,1))]);
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(incRows), '收入记录');
+
+  // 5) 固定支出（动态读 FIXED_EXPENSES）
+  const expRows = [['项目','金额(元/月)','备注']];
+  FIXED_EXPENSES.forEach(e => expRows.push([e.name, e.amount, e.note]));
+  expRows.push(['合计', Math.round(FIXED_EXPENSE_TOTAL*100)/100, '']);
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(expRows), '固定支出');
+
+  const dt = new Date().toISOString().slice(0,10);
+  XLSX.writeFile(wb, '财务数据_' + dt + '.xlsx');
+}
+
+/* ============== 折叠 ============== */
+function setupCollapse() {
+  const body = document.getElementById('entryBody');
+  const toggle = document.getElementById('entryToggle');
+  document.getElementById('entryHead').addEventListener('click', e => {
+    if (e.target.tagName === 'BUTTON') return; // 点按钮不触发
+    const hidden = body.style.display === 'none';
+    body.style.display = hidden ? 'block' : 'none';
+    toggle.textContent = hidden ? '收起 ▲' : '展开 ▼';
+  });
+  toggle.addEventListener('click', () => {
+    const hidden = body.style.display === 'none';
+    body.style.display = hidden ? 'block' : 'none';
+    toggle.textContent = hidden ? '收起 ▲' : '展开 ▼';
+  });
+}
+
+/* ============== 初始化 ============== */
+function init() {
+  document.getElementById('entryDate').value = new Date().toISOString().slice(0,10);
+  document.getElementById('incMonth').value = new Date().toISOString().slice(0,7);
+  renderEntryForm();
+  refreshDisplays();
+  renderSnapHistory();
+  renderIncomeList();
+  renderAccList();
+  document.getElementById('btnSave').addEventListener('click', saveSnapshot);
+  document.getElementById('btnCopyLast').addEventListener('click', copyLastBalances);
+  document.getElementById('btnSaveIncome').addEventListener('click', saveIncome);
+  document.getElementById('btnAddAcc').addEventListener('click', addAccount);
+  document.getElementById('btnExcel').addEventListener('click', downloadExcel);
+  document.getElementById('btnExport').addEventListener('click', exportJSON);
+  document.getElementById('btnImport').addEventListener('click', () => document.getElementById('importFile').click());
+  document.getElementById('importFile').addEventListener('change', e => { if (e.target.files[0]) importJSON(e.target.files[0]); e.target.value=''; });
+  document.getElementById('entryShot').addEventListener('change', e => handleShot(e.target.files[0]));
+  setupCollapse();
+  setupLoanDetailCollapse();
+}
+
+/* ============== 动态图表：收入 / 支出 / 对比 ============== */
+let incomeChart, expensePieChart, compareChart;
+
+function renderIncomeChart() {
+  const sorted = [...state.incomes].sort((a,b) => a.month.localeCompare(b.month));
+  const labels = sorted.map(i => parseInt(i.month.slice(5,7)) + '月');
+  const baseData = sorted.map(i => i.base);
+  const bonusData = sorted.map(i => i.bonus);
+  const data = {
+    labels,
+    datasets: [
+      { label: '基本工资', data: baseData, backgroundColor: 'rgba(37, 99, 235, 0.85)', borderRadius: 6 },
+      { label: '奖金/其他', data: bonusData, backgroundColor: 'rgba(217, 119, 6, 0.85)', borderRadius: 6 }
+    ]
+  };
+  const opts = {
     responsive: true, maintainAspectRatio: false,
     plugins: {
-      legend: { display: false },
-      tooltip: { callbacks: { label: ctx => '¥' + ctx.parsed.y.toLocaleString() } }
+      legend: { position: 'top', labels: { padding: 16, color: '#475569' } },
+      tooltip: { callbacks: { label: ctx => ctx.dataset.label + ': ¥' + ctx.parsed.y.toLocaleString() } }
+    },
+    scales: {
+      x: { grid: { display: false } },
+      y: { grid: { color: GRID }, ticks: { callback: v => '¥' + (v/1000) + 'k' } }
+    }
+  };
+  if (incomeChart) { incomeChart.data = data; incomeChart.update(); }
+  else { incomeChart = new Chart(document.getElementById('incomeChart'), { type: 'bar', data, options: opts }); }
+}
+
+function renderExpensePie() {
+  const labels = FIXED_EXPENSES.map(e => `${e.name} ¥${e.amount.toLocaleString()}`);
+  const data = FIXED_EXPENSES.map(e => e.amount);
+  const colors = ['#6366f1', '#0891b2', '#f59e0b', '#10b981'];
+  const chartData = { labels, datasets: [{ data, backgroundColor: colors, borderWidth: 0 }] };
+  const opts = {
+    responsive: true, maintainAspectRatio: false, cutout: '55%',
+    plugins: {
+      legend: { position: 'right', labels: { padding: 8, font: { size: 11 }, color: '#475569' } },
+      tooltip: { callbacks: { label: ctx => ctx.label + ' (' + (ctx.parsed/FIXED_EXPENSE_TOTAL*100).toFixed(1) + '%)' } }
+    }
+  };
+  if (expensePieChart) { expensePieChart.data = chartData; expensePieChart.update(); }
+  else { expensePieChart = new Chart(document.getElementById('expensePie'), { type: 'doughnut', data: chartData, options: opts }); }
+}
+
+function renderCompareChart() {
+  const sorted = [...state.incomes].sort((a,b) => a.month.localeCompare(b.month));
+  const labels = sorted.map(i => parseInt(i.month.slice(5,7)) + '月');
+  const incomeData = sorted.map(i => i.base + i.bonus);
+  const expenseData = sorted.map(() => FIXED_EXPENSE_TOTAL);
+  const data = {
+    labels,
+    datasets: [
+      { label: '收入', data: incomeData, backgroundColor: 'rgba(22, 163, 74, 0.85)', borderRadius: 6 },
+      { label: '固定支出', data: expenseData, backgroundColor: 'rgba(220, 38, 38, 0.85)', borderRadius: 6 }
+    ]
+  };
+  const opts = {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { position: 'top', labels: { padding: 16, color: '#475569' } },
+      tooltip: { callbacks: { label: ctx => ctx.dataset.label + ': ¥' + ctx.parsed.y.toLocaleString() } }
+    },
+    scales: {
+      x: { grid: { display: false } },
+      y: { grid: { color: GRID }, ticks: { callback: v => '¥' + (v/1000) + 'k' } }
+    }
+  };
+  if (compareChart) { compareChart.data = data; compareChart.update(); }
+  else { compareChart = new Chart(document.getElementById('compareChart'), { type: 'bar', data, options: opts }); }
+}
+
+/* 初始渲染 */
+renderIncomeChart();
+renderExpensePie();
+renderCompareChart();
+
+/* ============== 月度消费分析 ============== */
+let spendingChart;
+function renderSpendingChart() {
+  const snaps = state.snapshots;
+  const labels = [], fixedData = [], variableData = [];
+  const detailRows = [];
+
+  for (let i = 1; i < snaps.length; i++) {
+    const prev = snaps[i-1], cur = snaps[i];
+    // 期间收入
+    const periodInc = incomeBetween(prev.date, cur.date);
+    // 期间月数（估算）
+    const months = Math.max(1, Math.round((new Date(cur.date) - new Date(prev.date)) / (30.44 * 86400000)));
+    // 期间固定支出
+    const periodFixed = FIXED_EXPENSE_TOTAL * months;
+    // 期间总消费 = 上期金融资产 + 期间收入 - 本期金融资产
+    let prevFa = 0, curFa = 0;
+    state.accounts.forEach(a => {
+      if (a.type === 'asset') {
+        prevFa += prev.balances[a.id] || 0;
+        curFa += cur.balances[a.id] || 0;
+      }
+    });
+    const totalSpending = Math.round((prevFa + periodInc - curFa) * 100) / 100;
+    const variable = Math.round((totalSpending - periodFixed) * 100) / 100;
+
+    const label = `${prev.date} → ${cur.date}`;
+    labels.push(label);
+    fixedData.push(Math.round(periodFixed));
+    variableData.push(variable > 0 ? variable : 0);
+
+    detailRows.push({
+      period: label,
+      months,
+      income: periodInc,
+      fixed: periodFixed,
+      variable: variable > 0 ? variable : 0,
+      total: totalSpending > 0 ? totalSpending : 0,
+      savings: totalSpending < 0 ? Math.abs(totalSpending) : 0,
+    });
+  }
+
+  const data = {
+    labels,
+    datasets: [
+      { label: '固定支出', data: fixedData, backgroundColor: 'rgba(99,102,241,0.75)', borderRadius: 4, stack: 's' },
+      { label: '变动消费', data: variableData, backgroundColor: 'rgba(245,158,11,0.75)', borderRadius: 4, stack: 's' },
+    ]
+  };
+  const opts = {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { position: 'top', labels: { padding: 12, color: '#475569' } },
+      tooltip: { callbacks: { label: ctx => ctx.dataset.label + ': ¥' + ctx.parsed.y.toLocaleString() } }
     },
     scales: {
       x: { grid: { display: false }, ticks: { font: { size: 10 } } },
-      y: { grid: { color: '#1e3a5f' }, ticks: { callback: v => '¥' + (v/10000).toFixed(0) + '万', font: { size: 10 } } }
+      y: { grid: { color: GRID }, ticks: { callback: v => '¥' + (v/1000) + 'k' }, beginAtZero: true }
     }
-  }
-});
+  };
+  if (spendingChart) { spendingChart.data = data; spendingChart.update(); }
+  else { spendingChart = new Chart(document.getElementById('spendingChart'), { type: 'bar', data, options: opts }); }
 
-// Car Yearly Chart
-const yearlyData = [
-  { year: '2025', months: 11, total: 29333 },
-  { year: '2026', months: 12, total: 32000 },
-  { year: '2027', months: 12, total: 32000 },
-  { year: '2028', months: 12, total: 32000 },
-  { year: '2029', months: 12, total: 32000 },
-  { year: '2030', months: 1, total: 2667 },
-];
-new Chart(document.getElementById('carYearlyChart'), {
-  type: 'bar',
-  data: {
-    labels: yearlyData.map(d => d.year),
-    datasets: [{
-      label: '年度还款额',
-      data: yearlyData.map(d => d.total),
-      backgroundColor: yearlyData.map((d, i) => i <= 0 ? 'rgba(52,211,153,0.8)' : 'rgba(129,140,248,0.7)'),
-      borderRadius: 4,
-    }]
-  },
-  options: {
-    responsive: true, maintainAspectRatio: false,
-    plugins: {
-      legend: { display: false },
-      tooltip: { callbacks: { label: ctx => '¥' + ctx.parsed.y.toLocaleString() + ' (' + yearlyData[ctx.dataIndex].months + '期)' } }
-    },
-    scales: {
-      x: { grid: { display: false } },
-      y: { grid: { color: '#1e3a5f' }, ticks: { callback: v => '¥' + (v/10000).toFixed(1) + '万' }, beginAtZero: true }
+  // 消费汇总
+  const summaryEl = document.getElementById('spendingSummary');
+  if (detailRows.length === 0) {
+    summaryEl.innerHTML = `<div class="sum-item"><span class="sum-label" style="color:#94a3b8;">需至少 2 次快照才能计算消费（当前 ${snaps.length} 次）</span></div>`;
+    return;
+  }
+  const avgTotal = detailRows.reduce((s,r) => s + r.total, 0) / detailRows.length;
+  const avgVariable = detailRows.reduce((s,r) => s + r.variable, 0) / detailRows.length;
+  const maxSpend = detailRows.reduce((m,r) => r.total > m.total ? r : m, detailRows[0]);
+  const totalSavings = detailRows.reduce((s,r) => s + r.savings, 0);
+  summaryEl.innerHTML = `
+    <div class="sum-item"><span class="sum-label">记录期间</span><span class="sum-val blue">${detailRows.length} 段</span></div>
+    <div class="sum-item"><span class="sum-label">期均总消费</span><span class="sum-val red">¥${Math.round(avgTotal).toLocaleString()}</span></div>
+    <div class="sum-item"><span class="sum-label">期均变动消费</span><span class="sum-val amber">¥${Math.round(avgVariable).toLocaleString()}</span></div>
+    <div class="sum-item"><span class="sum-label">最高消费期</span><span class="sum-val">¥${maxSpend.total.toLocaleString()}</span></div>
+    <div class="sum-item"><span class="sum-label">累计净存入</span><span class="sum-val green">¥${Math.round(totalSavings).toLocaleString()}</span></div>`;
+}
+
+/* 初始渲染 */
+renderSpendingChart();
+
+/* ============== 车贷（全部动态） ============== */
+const carLoan = { total: 160000, monthly: 2666.67, totalMonths: 60, startDate: '2025-02' };
+const CAR_LOAN_PAID_KEY = 'car_loan_months_paid';
+function getCarLoanPaid() {
+  try { const v = localStorage.getItem(CAR_LOAN_PAID_KEY); return v ? parseInt(v) : 15; } catch(e) { return 15; }
+}
+function setCarLoanPaid(n) {
+  try { localStorage.setItem(CAR_LOAN_PAID_KEY, String(n)); } catch(e) {}
+}
+let carLoanMonthsPaid = getCarLoanPaid();
+let carProgressChart, carBalanceChart, carYearlyChart;
+
+function renderCarProgressChart() {
+  const paid = carLoanMonthsPaid;
+  const paidAmount = Math.round(paid * (carLoan.total / carLoan.totalMonths));
+  const remainAmount = carLoan.total - paidAmount;
+  const data = { labels: [`已还 ¥${paidAmount.toLocaleString()}`, `剩余 ¥${remainAmount.toLocaleString()}`], datasets: [{ data: [paidAmount, remainAmount], backgroundColor: ['rgba(99,102,241,0.85)', 'rgba(203,213,225,0.6)'], borderWidth: 0 }] };
+  const opts = { responsive: true, maintainAspectRatio: false, cutout: '72%', plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ctx.label } } } };
+  if (carProgressChart) { carProgressChart.data = data; carProgressChart.update(); }
+  else { carProgressChart = new Chart(document.getElementById('carProgressChart'), { type: 'doughnut', data, options: opts }); }
+}
+
+function renderCarBalanceChart() {
+  const balanceLabels = [], balanceData = [];
+  let bal = carLoan.total;
+  for (let i = 0; i <= carLoan.totalMonths; i++) {
+    const d = new Date(2025, 1 + i - 1, 1);
+    if (i <= carLoanMonthsPaid || i % 6 === 0 || i === carLoan.totalMonths) {
+      balanceLabels.push(i === 0 ? '放款' : `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}`);
+      balanceData.push(Math.round(bal));
     }
+    bal -= carLoan.total / carLoan.totalMonths;
   }
-});
+  const dataset = { label: '剩余本金', data: balanceData, borderColor: '#6366f1', backgroundColor: 'rgba(99,102,241,0.08)', fill: true, tension: 0.1, pointRadius: 3, pointBackgroundColor: '#6366f1', borderWidth: 2 };
+  const opts = { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => '¥' + ctx.parsed.y.toLocaleString() } } }, scales: { x: { grid: { display: false }, ticks: { font: { size: 10 } } }, y: { grid: { color: GRID }, ticks: { callback: v => '¥' + (v/10000).toFixed(0) + '万', font: { size: 10 } } } } };
+  if (carBalanceChart) { carBalanceChart.data.labels = balanceLabels; carBalanceChart.data.datasets[0] = dataset; carBalanceChart.update(); }
+  else { carBalanceChart = new Chart(document.getElementById('carBalanceChart'), { type: 'line', data: { labels: balanceLabels, datasets: [dataset] }, options: opts }); }
+}
 
-// Car Loan Table
-(function() {
+function renderCarYearlyChart() {
+  // 根据当前已还期数动态计算年度还款（已还年份标绿，未还年份标蓝）
+  const yearlyData = [];
+  for (let yr = 2025; yr <= 2030; yr++) {
+    let months = 0;
+    for (let i = 1; i <= 60; i++) {
+      const d = new Date(2025, 1 + i - 1, 1);
+      if (d.getFullYear() === yr) months++;
+    }
+    yearlyData.push({ year: String(yr), months });
+  }
+  const paid = carLoanMonthsPaid;
+  const labels = yearlyData.map(d => d.year);
+  const totals = yearlyData.map(d => Math.round(d.months * carLoan.total / carLoan.totalMonths));
+  const colors = yearlyData.map((d, i) => {
+    // 该年是否已全部还清
+    const yearEndPeriod = yearlyData.slice(0, i+1).reduce((s,x)=>s+x.months, 0);
+    return paid >= yearEndPeriod ? 'rgba(22,163,74,0.85)' : 'rgba(99,102,241,0.7)';
+  });
+  const data = { labels, datasets: [{ label: '年度还款额', data: totals, backgroundColor: colors, borderRadius: 4 }] };
+  const opts = { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => '¥' + ctx.parsed.y.toLocaleString() + ' (' + yearlyData[ctx.dataIndex].months + '期)' } } }, scales: { x: { grid: { display: false } }, y: { grid: { color: GRID }, ticks: { callback: v => '¥' + (v/10000).toFixed(1) + '万' }, beginAtZero: true } } };
+  if (carYearlyChart) { carYearlyChart.data = data; carYearlyChart.update(); }
+  else { carYearlyChart = new Chart(document.getElementById('carYearlyChart'), { type: 'bar', data, options: opts }); }
+}
+
+function renderCarTimeline() {
+  const paid = carLoanMonthsPaid;
+  const perMonth = carLoan.total / carLoan.totalMonths;
+  const milestones = [
+    { period: 0,  title: '开始还款',   date: '2025年2月' },
+    { period: 15, title: '还完25% (15期)', date: '2026年4月' },
+    { period: 30, title: '还完50% (30期)', date: '预计 2027年7月' },
+    { period: 45, title: '还完75% (45期)', date: '预计 2028年10月' },
+    { period: 60, title: '全部还清 (60期)', date: '预计 2030年1月' },
+  ];
+  let html = '';
+  milestones.forEach((ms, idx) => {
+    let cls = '';
+    if (paid >= ms.period && ms.period > 0) cls = 'done';
+    else if (idx === 0) cls = 'done';
+    // 找当前进度对应的里程碑（第一个 paid < period 的前一个）
+    const isCurrent = (idx > 0 && paid < ms.period && paid >= milestones[idx-1].period);
+    if (isCurrent) cls = 'active';
+    const amount = ms.period === 0
+      ? `贷款 ¥${carLoan.total.toLocaleString()}`
+      : ms.period === 60
+        ? `累计 ¥${carLoan.total.toLocaleString()}`
+        : `累计 ¥${Math.round(ms.period * perMonth).toLocaleString()} · 剩余 ¥${Math.round((60-ms.period) * perMonth).toLocaleString()}`;
+    html += `<li class="${cls}">${ms.title}<span class="date">${ms.date}</span><span class="amount">${amount}</span></li>`;
+  });
+  // 如果全部还清，额外标完成
+  if (paid >= 60) {
+    html = `<li class="done">🎉 全部还清！<span class="date">共 60 期</span><span class="amount">累计 ¥${carLoan.total.toLocaleString()}</span></li>`;
+  }
+  document.getElementById('carTimeline').innerHTML = html;
+}
+
+// 初始渲染车贷图表
+renderCarProgressChart();
+renderCarBalanceChart();
+renderCarYearlyChart();
+renderCarTimeline();
+/* ============== 车贷：还款明细（可交互） ============== */
+function renderCarLoanTable() {
   const tbody = document.getElementById('carLoanTableBody');
   const totalPerMonth = carLoan.total / carLoan.totalMonths;
-  let remainBal = carLoan.total;
-  let html = '';
+  let remainBal = carLoan.total; let html = '';
   for (let i = 1; i <= carLoan.totalMonths; i++) {
     const d = new Date(2025, 1 + i - 1, 1);
     const dateStr = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
@@ -580,19 +1601,100 @@ new Chart(document.getElementById('carYearlyChart'), {
     remainBal = Math.round((remainBal - principal) * 100) / 100;
     if (remainBal < 0) remainBal = 0;
     let statusHtml, rowStyle = '';
-    if (i <= carLoan.monthsPaid) {
-      statusHtml = '<span class="status-paid">已还</span>';
-      rowStyle = 'background:rgba(52,211,153,0.03)';
-    } else if (i === carLoan.monthsPaid + 1) {
-      statusHtml = '<span class="status-current">当期</span>';
-      rowStyle = 'background:rgba(129,140,248,0.06)';
-    } else {
-      statusHtml = '<span class="status-future">未还</span>';
-    }
-    html += `<tr style="${rowStyle}"><td>${i}</td><td>${dateStr}</td><td style="text-align:right">¥${carLoan.monthly.toLocaleString()}</td><td style="text-align:right">¥${principal.toLocaleString()}</td><td style="text-align:right">¥${remainBal.toLocaleString()}</td><td>${statusHtml}</td></tr>`;
+    if (i < carLoanMonthsPaid) { statusHtml = '<span class="status-paid">已还 ✓</span>'; rowStyle = 'background:#f0fdf4'; }
+    else if (i === carLoanMonthsPaid) { statusHtml = '<span class="status-current">当期</span>'; rowStyle = 'background:#eef2ff'; }
+    else { statusHtml = '<span class="status-future">未还</span>'; }
+    html += `<tr style="${rowStyle}" data-period="${i}"><td>${i}</td><td>${dateStr}</td><td style="text-align:right">¥${carLoan.monthly.toLocaleString()}</td><td style="text-align:right">¥${principal.toLocaleString()}</td><td style="text-align:right">¥${remainBal.toLocaleString()}</td><td>${statusHtml}</td></tr>`;
   }
   tbody.innerHTML = html;
-})();
+  // 绑定点击事件（只绑在 tr 上，避免事件冒泡重复触发）
+  tbody.querySelectorAll('tr[data-period]').forEach(el => {
+    el.addEventListener('click', () => {
+      const period = parseInt(el.dataset.period);
+      if (period === carLoanMonthsPaid) {
+        // 当期 → 标记为已还（推进到下一期）
+        carLoanMonthsPaid = period + 1;
+      } else if (period < carLoanMonthsPaid) {
+        // 已还 → 回退为当期（该期变当期，之后全部变未还）
+        carLoanMonthsPaid = period;
+      } else {
+        // 未还 → 直接标为已还（该期及之前全部已还）
+        carLoanMonthsPaid = period;
+      }
+      setCarLoanPaid(carLoanMonthsPaid);
+      renderCarLoanTable();
+      updateCarLoanStats();
+    });
+  });
+  // 自动定位到当前行
+  requestAnimationFrame(() => {
+    const curRow = tbody.querySelector(`[data-period="${carLoanMonthsPaid}"]`);
+    if (curRow) curRow.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  });
+}
+
+function updateCarLoanStats() {
+  const paid = carLoanMonthsPaid;
+  const remain = carLoan.totalMonths - paid;
+  const paidAmount = Math.round(paid * (carLoan.total / carLoan.totalMonths));
+  const remainAmount = carLoan.total - paidAmount;
+  const pct = Math.round(paid / carLoan.totalMonths * 100);
+
+  // 更新统计卡片
+  const stats = document.querySelectorAll('.car-stat');
+  stats[1].querySelector('.val').textContent = '¥' + paidAmount.toLocaleString();
+  stats[1].querySelector('.sub').textContent = paid + '期 · 已手动标记';
+  stats[2].querySelector('.val').textContent = '¥' + remainAmount.toLocaleString();
+  stats[2].querySelector('.sub').textContent = '剩余 ' + remain + ' 期';
+  if (paid < carLoan.totalMonths) {
+    const nextD = new Date(2025, 1 + paid, 1);
+    stats[3].querySelector('.sub').textContent =
+      `${nextD.getFullYear()}-${String(nextD.getMonth()+1).padStart(2,'0')} (第${paid+1}期)`;
+  } else {
+    stats[3].querySelector('.val').textContent = '✓';
+    stats[3].querySelector('.sub').textContent = '已全部还清';
+  }
+
+  // 更新进度环中心文字 + 图表
+  document.querySelector('.car-progress-center .pct').textContent = pct + '%';
+  document.querySelector('.car-progress-center .pct-label').textContent = '已还 ' + paid + '/' + carLoan.totalMonths + ' 期';
+
+  // 联动刷新所有车贷图表
+  renderCarProgressChart();
+  renderCarBalanceChart();
+  renderCarYearlyChart();
+  renderCarTimeline();
+}
+
+// 折叠控制
+function setupLoanDetailCollapse() {
+  const body = document.getElementById('loanDetailBody');
+  const toggle = document.getElementById('loanDetailToggle');
+  const head = document.getElementById('loanDetailHead');
+
+  function doToggle() {
+    const hidden = body.classList.contains('collapsed');
+    if (hidden) {
+      body.classList.remove('collapsed');
+      toggle.textContent = '收起 ▲';
+      // 展开时定位到当前行
+      requestAnimationFrame(() => {
+        const curRow = document.querySelector(`#carLoanTableBody [data-period="${carLoanMonthsPaid}"]`);
+        if (curRow) curRow.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      });
+    } else {
+      body.classList.add('collapsed');
+      toggle.textContent = '展开 ▼';
+    }
+  }
+  head.addEventListener('click', e => { if (e.target.tagName !== 'BUTTON') doToggle(); });
+  toggle.addEventListener('click', doToggle);
+}
+
+// 初始化渲染
+renderCarLoanTable();
+
+init();
 </script>
 </body>
 </html>
